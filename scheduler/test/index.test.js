@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 
-import worker, { DISPATCHES, dispatch } from "../src/index.js";
+import worker, { DISPATCHES, dispatch, retryDelayMs } from "../src/index.js";
 
 const realFetch = globalThis.fetch;
 const env = { GITHUB_TOKEN: "test-token" };
@@ -103,4 +103,55 @@ test("persistent server errors stop after three attempts", async () => {
     /after 3 attempt\(s\); HTTP 502: c/,
   );
   assert.equal(calls.length, 3);
+});
+
+test("a rate limit waits as long as GitHub's Retry-After header says", async () => {
+  const delays = [];
+  const calls = fakeFetch(
+    new Response("slow down", { status: 429, headers: { "Retry-After": "120" } }),
+    new Response(null, { status: 204 }),
+  );
+  await dispatch(env, DISPATCHES["30 13 * * *"], { sleep: async (ms) => delays.push(ms) });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(delays, [120_000]);
+});
+
+test("a rate limit with no requests remaining waits until the reset time", () => {
+  const now = 1_800_000_000_000;
+  const headers = { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": String(now / 1000 + 90) };
+  assert.equal(retryDelayMs(new Response("", { status: 429, headers }), 1, now), 91_000);
+  // A reset time already past still waits the one-second margin.
+  const past = { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": String(now / 1000 - 5) };
+  assert.equal(retryDelayMs(new Response("", { status: 429, headers: past }), 1, now), 1_000);
+});
+
+test("a rate limit that names no retry time waits at least a minute", () => {
+  assert.equal(retryDelayMs(new Response("", { status: 429 }), 1, 0), 60_000);
+  assert.equal(retryDelayMs(new Response("", { status: 429 }), 3, 0), 90_000);
+  // An HTTP-date Retry-After is not parsed; the minimum applies.
+  const dated = { "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT" };
+  assert.equal(retryDelayMs(new Response("", { status: 429, headers: dated }), 1, 0), 60_000);
+  // Rate-limit headers on a server error do not change its delay.
+  assert.equal(retryDelayMs(new Response("", { status: 503, headers: { "Retry-After": "120" } }), 1, 0), 30_000);
+});
+
+test("a rate limit that asks for a longer wait than the Worker allows fails without a retry", async () => {
+  const delays = [];
+  const calls = fakeFetch(new Response("slow down", { status: 429, headers: { "Retry-After": "3600" } }));
+  await assert.rejects(
+    dispatch(env, DISPATCHES["30 13 * * *"], { sleep: async (ms) => delays.push(ms) }),
+    /after 1 attempt\(s\); HTTP 429: slow down; GitHub asked for a 3600 s wait/,
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(delays, []);
+});
+
+test("a response whose body cannot be read is still retried by its status", async () => {
+  const broken = new Response(null, { status: 503 });
+  broken.text = async () => {
+    throw new TypeError("stream failed");
+  };
+  const calls = fakeFetch(broken, new Response(null, { status: 204 }));
+  await dispatch(env, DISPATCHES["30 13 * * *"], { sleep: noSleep });
+  assert.equal(calls.length, 2);
 });

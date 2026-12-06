@@ -23,7 +23,10 @@ Anyone holding the token can start and cancel workflow runs, and each daily run 
 It cannot read secrets or push code.
 
 When the token expires, dispatches fail with HTTP 401 and the Worker logs show the failure.
-The watchdog's own GitHub schedule still runs, so a missed date gets a late run if a check fires between 19:00 and 23:15 Eastern, or an issue if none does.
+The watchdog's own GitHub schedule still runs, but GitHub has started it only about every eight hours, so neither recovery below is certain.
+A missed date gets a late run only if a watchdog check runs between 19:00 and 23:15 Eastern and fewer than three manual runs have already tried that date.
+A check that runs after 23:15 Eastern, after three manual runs, or on the next Eastern date opens an issue instead.
+If no check runs in that time, nothing reports the missed date.
 Renew the token before it expires and store the new value with the `secret put` command below.
 
 ## Deploy
