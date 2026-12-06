@@ -5,7 +5,11 @@ GitHub's `schedule:` trigger has started the daily run four to ten hours late.
 A dispatch starts within seconds.
 
 The Worker only starts runs.
-`briefing_watchdog.py` and `daily_publish.py` still decide whether a date needs a run.
+`briefing_watchdog.py` still decides whether a missed date needs a recovery run.
+
+The daily dispatch does not check whether today is already recorded.
+It is a manual `single-day` run, so it regenerates today and replaces an existing successful report for that date.
+The [publication contract](../docs/publication-archive-contract.md#scheduling-and-corpus-windows) defines that rule.
 
 | Cron (UTC) | Workflow | Inputs |
 |---|---|---|
@@ -26,6 +30,8 @@ When the token expires, dispatches fail with HTTP 401 and the Worker logs show t
 The watchdog's own GitHub schedule still runs, but GitHub has started it only about every eight hours, so neither recovery below is certain.
 A missed date gets a late run only if a watchdog check runs between 19:00 and 23:15 Eastern and fewer than three manual runs have already tried that date.
 A check that runs after 23:15 Eastern, after three manual runs, or on the next Eastern date opens an issue instead.
+A next-day check opens no issue while a run for the missed date is still unfinished or finished less than twenty minutes ago.
+Later checks do not examine that date again, so if that run ends without recording it, no issue is opened.
 If no check runs in that time, nothing reports the missed date.
 Renew the token before it expires and store the new value with the `secret put` command below.
 
@@ -65,5 +71,6 @@ npx wrangler@4.167.0 dev --test-scheduled
 ```
 
 Then request `http://localhost:8787/__scheduled?cron=41+*+*+*+*` to dispatch the watchdog.
-The watchdog does nothing when today's date is already recorded.
+When today's date is already recorded, the watchdog starts no run.
+It can still open an issue for yesterday if the ledger has no row for that date.
 Local dev reads the token from `scheduler/.dev.vars`, which is ignored by git.
