@@ -28,9 +28,14 @@ It cannot read secrets or push code.
 
 When the token expires, dispatches fail with HTTP 401 and the Worker logs show the failure.
 The watchdog's own GitHub schedule still runs, but GitHub has started it only about every eight hours, so neither recovery below is certain.
-A missed date gets a late run only if a watchdog check runs between 19:00 and 23:15 Eastern and fewer than three manual runs have already tried that date.
-A check that runs after 23:15 Eastern, after three manual runs, or on the next Eastern date opens an issue instead.
-A next-day check opens no issue while a run for the missed date is still unfinished or finished less than twenty minutes ago.
+A watchdog check starts a late run for a missed date only before 23:15 Eastern, and only while fewer than three manual runs have tried that date.
+When no run for the date exists, the check also waits until 19:00 Eastern.
+It does not wait after a run finished without recording the date, or after a run has had no job for an hour.
+A check at or after 23:15 Eastern, or after three manual runs, opens an issue instead of starting a run.
+That check opens no issue while a daily run is unfinished, or while a run for the date finished less than twenty minutes ago.
+A later check on the same date decides again.
+A check on the next Eastern date opens an issue for the missed date only if the ledger has a row for an earlier date.
+It opens no issue while a run for the missed date is still unfinished or finished less than twenty minutes ago.
 Later checks do not examine that date again, so if that run ends without recording it, no issue is opened.
 If no check runs in that time, nothing reports the missed date.
 Renew the token before it expires and store the new value with the `secret put` command below.
@@ -72,5 +77,5 @@ npx wrangler@4.167.0 dev --test-scheduled
 
 Then request `http://localhost:8787/__scheduled?cron=41+*+*+*+*` to dispatch the watchdog.
 When today's date is already recorded, the watchdog starts no run.
-It can still open an issue for yesterday if the ledger has no row for that date.
+It can still open an issue for yesterday if the ledger has rows for earlier dates and none for that date.
 Local dev reads the token from `scheduler/.dev.vars`, which is ignored by git.
