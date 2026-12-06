@@ -119,6 +119,11 @@ class PublicRunTest(unittest.TestCase):
                 metadata["regeneration_command"],
                 "python3 -S -m evaluator verify-public-run <external-path-redacted>",
             )
+            self.assertEqual(metadata["verification_command"], metadata["regeneration_command"])
+            self.assertEqual(
+                metadata["historical_regeneration_docs"],
+                "docs/results/EVIDENCE-ASSETS.md#integrity-verification-and-historical-regeneration",
+            )
 
             report_markdown = output / "report.md"
             report_markdown.write_text(
@@ -168,6 +173,53 @@ class PublicRunTest(unittest.TestCase):
             (output / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
             _refresh_sums(output)
             with self.assertRaisesRegex(ValueError, "row primitive mismatch"):
+                verify_public_run(output)
+
+    def test_verify_rejects_symlinked_checksums_and_bundle_files(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(_final_manifest()), encoding="utf-8")
+            for filename, message in (
+                ("SHA256SUMS", r"SHA256SUMS \(unsafe path\)"),
+                ("report.md", r"SHA256SUMS \(report\.md\)"),
+            ):
+                with self.subTest(filename=filename):
+                    output = root / f"bundle-{filename}"
+                    export_public_run(manifest_path, output)
+                    member = output / filename
+                    target = root / filename
+                    member.rename(target)
+                    member.symlink_to(target)
+                    with self.assertRaisesRegex(ValueError, message):
+                        verify_public_run(output)
+
+    def test_verify_rejects_wrong_file_sets_and_metadata_schema(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps(_final_manifest()), encoding="utf-8")
+            output = root / "bundle"
+            metadata = export_public_run(manifest_path, output)
+
+            extra = output / "unexpected.txt"
+            extra.write_text("not part of the bundle", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, r"SHA256SUMS \(file list mismatch\)"):
+                verify_public_run(output)
+            extra.unlink()
+
+            metadata_path = output / "metadata.json"
+            report = metadata["files"].pop("report.md")
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+            _refresh_sums(output)
+            with self.assertRaisesRegex(ValueError, r"metadata\.json \(file list mismatch\)"):
+                verify_public_run(output)
+            metadata["files"]["report.md"] = report
+
+            metadata["schema_version"] = 2
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+            _refresh_sums(output)
+            with self.assertRaisesRegex(ValueError, r"metadata\.json \(schema mismatch\)"):
                 verify_public_run(output)
 
     def test_export_combines_complete_disjoint_adapter_components(self) -> None:
@@ -312,6 +364,20 @@ class PublicRunTest(unittest.TestCase):
             supplement_path = supplement / "manifest.json"
             supplement_path.write_text(json.dumps(supplement_manifest), encoding="utf-8")
 
+            for label, cost in (("nan", float("nan")), ("infinity", float("inf"))):
+                with self.subTest(observed_cost=label):
+                    supplement_manifest["observed_ceiling_cost_usd"] = cost
+                    supplement_path.write_text(json.dumps(supplement_manifest), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "invalid observed cost"):
+                        export_public_run([primary_path, supplement_path], root / f"invalid-cost-{label}")
+            supplement_manifest["observed_ceiling_cost_usd"] = 0.02
+            completed_at = supplement_manifest.pop("completed_at")
+            supplement_path.write_text(json.dumps(supplement_manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "require completion timestamps"):
+                export_public_run([primary_path, supplement_path], root / "missing-completion")
+            supplement_manifest["completed_at"] = completed_at
+            supplement_path.write_text(json.dumps(supplement_manifest), encoding="utf-8")
+
             primary_manifest["run_status"] = "running"
             primary_path.write_text(json.dumps(primary_manifest), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "complete components"):
@@ -327,7 +393,7 @@ class PublicRunTest(unittest.TestCase):
             primary_manifest["results"].pop()
             primary_path.write_text(json.dumps(primary_manifest), encoding="utf-8")
             output = root / "public"
-            export_public_run([primary_path, supplement_path], output)
+            metadata = export_public_run([primary_path, supplement_path], output)
             published = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(published["run_status"], "complete")
             self.assertEqual(published["planned_case_trials"], 4)
@@ -345,6 +411,11 @@ class PublicRunTest(unittest.TestCase):
                 {0.04, 0.05},
             )
             self.assertEqual(verify_public_run(output)["rows"], 4)
+            metadata["component_manifests"][0]["name"] = "different-component"
+            (output / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+            _refresh_sums(output)
+            with self.assertRaisesRegex(ValueError, r"metadata\.json \(component identity mismatch\)"):
+                verify_public_run(output)
 
             # A recorded provider failure is published, not a reason to drop the
             # whole component: the row keeps its place in the adapter matrix,
@@ -476,6 +547,7 @@ class RecordedCommandTest(unittest.TestCase):
                 metadata["regeneration_command"],
                 f"{self.FETCH} && {self.VERIFY} <external-path-redacted>",
             )
+            self.assertEqual(metadata["verification_command"], metadata["regeneration_command"])
 
             # Publish as the repository does: large files leave the tree for a release archive.
             large = sorted(set(read_sums(tree / bundle)) - set(IN_TREE_FILES))
