@@ -32,6 +32,16 @@ jobs:
       - name: Run opt-in static-site tests
         run: python -m unittest --verbose tests.site_test_build
 
+  scheduler:
+    name: scheduler worker tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Offline: the tests replace fetch, and the Worker has no dependencies to install.
+      - name: Run the scheduler Worker tests
+        working-directory: scheduler
+        run: npm test
+
   offline-policy:
     name: offline reliability policy
     runs-on: ubuntu-latest
