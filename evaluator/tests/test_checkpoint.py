@@ -683,6 +683,19 @@ class CheckpointTest(unittest.TestCase):
                 run_evaluation([adapter], {"v1": prompt}, output, suite_path=suite,
                                corpus_path=DEFAULT_CORPUS, resume=True)
             self.assertEqual(adapter.requests, [])
+            for label, invalid in (
+                ("null map", None),
+                ("missing required digest", {name: digest for name, digest in saved.items() if name != "final.md"}),
+                ("unexpected artifact", {**saved, "extra.md": "0" * 64}),
+            ):
+                with self.subTest(hash_map=label):
+                    manifest["results"][0]["artifact_sha256"] = invalid
+                    (output / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+                    adapter = RecordingFakeAdapter("fixture")
+                    with self.assertRaisesRegex(ValueError, "missing or invalid artifact hashes"):
+                        run_evaluation([adapter], {"v1": prompt}, output, suite_path=suite,
+                                       corpus_path=DEFAULT_CORPUS, resume=True)
+                    self.assertEqual(adapter.requests, [])
             manifest["results"][0]["artifact_sha256"] = saved
             # The row's own corpus digest is checked as well as the artifact map.
             recorded = manifest["results"][0]["trial_corpus_sha256"]

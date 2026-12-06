@@ -24,6 +24,7 @@ from evaluator.evidence_assets import (
     main,
     pack,
     pack_bytes,
+    read_sums,
 )
 
 BUNDLE = "demo-evidence"
@@ -197,6 +198,18 @@ class RedirectPolicyTest(unittest.TestCase):
 
 
 class ExtractValidationTest(unittest.TestCase):
+    def test_rejects_duplicate_checksum_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _write_bundle(root)
+            bundle = root / BUNDLE
+            checksums = bundle / "SHA256SUMS"
+            original = checksums.read_text(encoding="utf-8")
+            self.assertEqual(read_sums(bundle), _sums())
+            checksums.write_text(original + original.splitlines()[0] + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(EvidenceAssetError, "duplicate SHA256SUMS entry"):
+                read_sums(bundle)
+
     def test_rejects_archive_hash_mismatch(self) -> None:
         archive = pack_bytes(BUNDLE, list(LARGE.items()))
         asset = Asset(BUNDLE, "x.tar.gz", "0" * 64, tuple(sorted(LARGE)))
