@@ -38,7 +38,7 @@ A later check on the same date decides again.
 A check on the next Eastern date opens an issue for the missed date only if the ledger has a row for an earlier date.
 It opens no issue while a run for the missed date is unfinished and not stuck, or finished less than twenty minutes ago.
 Later checks on that next date decide again.
-Checks on dates after it do not examine the missed date, so if no check runs on the next date once that run has ended, no issue is opened.
+Checks on dates after it do not examine the missed date, so if such a run holds back every check on the next date, no issue is opened.
 If no check runs in that time, nothing reports the missed date.
 Renew the token before it expires and store the new value with the `secret put` command below.
 
