@@ -62,7 +62,7 @@ def _portable_path(value: str) -> str:
 
 
 def _recorded_verification_command(output_dir: Path, assets: Config) -> str:
-    """Return the `regeneration_command` value: how a fresh checkout verifies this bundle.
+    """Return the command that verifies this bundle from a fresh checkout.
 
     A bundle exported into the tracked source root keeps only its small files in
     git. `evidence_assets fetch` restores the large files into a complete copy under
@@ -445,6 +445,10 @@ def export_public_run(
         "source_tree": code["tree"],
         "component_manifests": component_descriptors,
         "regeneration_command": verification_command,
+        "verification_command": verification_command,
+        "historical_regeneration_docs": (
+            "docs/results/EVIDENCE-ASSETS.md#integrity-verification-and-historical-regeneration"
+        ),
         "redactions": sorted(PRIVATE_KEYS),
         "files": {},
     }
