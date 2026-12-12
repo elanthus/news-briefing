@@ -1266,7 +1266,7 @@ class RunnerTests(unittest.TestCase):
             with patch("agent_runner.runner._finalize_candidate", side_effect=KeyboardInterrupt):
                 with self.assertRaises(KeyboardInterrupt):
                     run_workflow(FakeProvider([output]), settings, root / "run")
-            manifest = json.loads((root / "run/manifest.json").read_text())
+            manifest = json.loads((root / "run/manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["status"], "running")
             self.assertIsNone(manifest["final"])
             with self.assertRaisesRegex(ValueError, "completed run"):
@@ -1290,7 +1290,9 @@ class RunnerTests(unittest.TestCase):
                 run_dir = root / f"invalid-run-{index}"
                 with self.assertRaisesRegex(RuntimeError, "corpus"):
                     run_workflow(provider, settings, run_dir)
-                self.assertEqual(json.loads((run_dir / "manifest.json").read_text())["status"], "failed")
+                self.assertEqual(
+                    json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))["status"], "failed"
+                )
             self.assertEqual(provider.requests, [])
 
     def test_cli_requires_corpus_and_rejects_removed_flags(self):

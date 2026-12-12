@@ -27,6 +27,7 @@ from evaluator.tests.support import (
     _final_provenance,
     _resume_fixture,
 )
+from tests.fs_helpers import symlink
 
 
 class FailOnceAdapter(FakeAdapter):
@@ -713,13 +714,14 @@ class CheckpointTest(unittest.TestCase):
             outside = Path(directory) / "outside.md"
             outside.write_bytes(original)
             artifact.unlink()
-            artifact.symlink_to(outside)
             adapter = RecordingFakeAdapter("fixture")
-            with self.assertRaisesRegex(ValueError, "unsafe artifact references"):
-                run_evaluation([adapter], {"v1": prompt}, output, suite_path=suite,
-                               corpus_path=DEFAULT_CORPUS, resume=True)
-            self.assertEqual(adapter.requests, [])
-            artifact.unlink()
+            with self.subTest("symlink"):
+                symlink(artifact, outside)
+                with self.assertRaisesRegex(ValueError, "unsafe artifact references"):
+                    run_evaluation([adapter], {"v1": prompt}, output, suite_path=suite,
+                                   corpus_path=DEFAULT_CORPUS, resume=True)
+                self.assertEqual(adapter.requests, [])
+                artifact.unlink()
             artifact.write_bytes(original)
             run_evaluation([adapter], {"v1": prompt}, output, suite_path=suite,
                            corpus_path=DEFAULT_CORPUS, resume=True)

@@ -20,14 +20,14 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
-from zoneinfo import ZoneInfo
 
 from agent_runner.budget import GenerationBudget
 from agent_runner.checkpoint import utc_now
 from publication_schema import parse_workflow_run_id
+from publication_time import new_york
 from run_daily_briefing import write_chain_logs
 
-NEW_YORK = ZoneInfo("America/New_York")
+NEW_YORK = new_york()
 
 
 class CommandResult(Protocol):

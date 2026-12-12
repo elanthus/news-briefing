@@ -167,7 +167,7 @@ class AuditMetricsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             run, audit, first, second = split_review(root)
-            envelope = json.loads((root / 'jev-review/audit.json').read_text())
+            envelope = json.loads((root / 'jev-review/audit.json').read_text(encoding="utf-8"))
             audit = copy.deepcopy(audit)
             audit['followup_checks'] = [{'check': 'duplicate', 'positions': [first['position'], second['position']],
                                          'probability': 0.9}]
@@ -183,7 +183,7 @@ class AuditMetricsTests(unittest.TestCase):
                 run, _ = make_run(day, report_date=day.name)
                 daily_semantic_review(run, day / 'review', judge=Judge('never'))
                 path = day / 'review/audit.json'
-                value = json.loads(path.read_text())
+                value = json.loads(path.read_text(encoding="utf-8"))
                 if mutation == 'metadata':
                     value['metadata']['schema_version'] = 2
                 elif mutation == 'score':

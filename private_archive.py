@@ -9,6 +9,7 @@ import hmac
 import json
 import os
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -37,9 +38,21 @@ def _passphrase(environment_name: str) -> str:
     return value
 
 
+def _openssl_executable() -> str:
+    executable = shutil.which("openssl")
+    if executable is None and os.name == "nt":
+        # Git for Windows ships OpenSSL outside the normal command search path.
+        bundled = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git/usr/bin/openssl.exe"
+        if bundled.is_file():
+            executable = str(bundled)
+    if executable is None:
+        raise RuntimeError("OpenSSL is required for private archives. Install openssl and add it to PATH.")
+    return executable
+
+
 def _run_openssl(arguments: list[str], passphrase: str) -> None:
     result = subprocess.run(
-        ["openssl", "enc", *arguments],
+        [_openssl_executable(), "enc", *arguments],
         input=(passphrase + "\n").encode("utf-8"),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,

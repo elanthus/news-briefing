@@ -29,7 +29,8 @@ class CaptureTests(unittest.TestCase):
 
         def launch(*args, **options):
             process = popen(*args, **options)
-            processes.append(process)
+            if process.stdout is not None:  # Exclude the Windows taskkill helper.
+                processes.append(process)
             return process
 
         with patch.object(providers.subprocess, "Popen", side_effect=launch):
@@ -154,7 +155,7 @@ class CaptureTests(unittest.TestCase):
                 # Also clean up when testing a regression against the old code.
                 if leader_path.exists() and not stop.called:
                     try:
-                        os.killpg(int(leader_path.read_text()), signal.SIGKILL)
+                        os.killpg(int(leader_path.read_text(encoding="utf-8")), signal.SIGKILL)
                     except ProcessLookupError:
                         pass
 
@@ -235,7 +236,8 @@ class CaptureTests(unittest.TestCase):
 
         def launch(*args, **kwargs):
             process = popen(*args, **kwargs)
-            process.stdout = Pipe(process.stdout)
+            if process.stdout is not None:
+                process.stdout = Pipe(process.stdout)
             return process
 
         with patch.object(providers.subprocess, "Popen", side_effect=launch):

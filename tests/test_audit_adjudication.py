@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,7 +89,7 @@ class AdjudicationTests(unittest.TestCase):
                                           root / 'adjudication', root / 'private' / 'key.json', seed=3)
             self.assertEqual(summary['items_with_material_disagreement'], 1)
             self.assertEqual(set(summary['label_files_sha256']), {'r1', 'r2'})
-            packet = json.loads((root / 'adjudication' / 'adjudication-packet.json').read_text())
+            packet = json.loads((root / 'adjudication' / 'adjudication-packet.json').read_text(encoding="utf-8"))
             self.assertEqual(packet['kind'], 'adjudication')
             self.assertEqual(len(packet['items']), 1)
             item = packet['items'][0]
@@ -99,8 +100,9 @@ class AdjudicationTests(unittest.TestCase):
             text = json.dumps(packet)
             for forbidden in ('r1-', 'r2-', 'packet_id', 'reviewer_A', '"r1"', '"r2"', str(root)):
                 self.assertNotIn(forbidden, text)
-            key = json.loads((root / 'private' / 'key.json').read_text())
-            self.assertEqual((root / 'private' / 'key.json').stat().st_mode & 0o777, 0o600)
+            key = json.loads((root / 'private' / 'key.json').read_text(encoding="utf-8"))
+            if os.name == "posix":
+                self.assertEqual((root / 'private' / 'key.json').stat().st_mode & 0o777, 0o600)
             self.assertEqual({key['mapping'][0]['reviewer_A'], key['mapping'][0]['reviewer_B']}, {'r1', 'r2'})
             self.assertEqual(key['mapping'][0]['first_packet_id'], 'r1-00002')
             decisions = {'schema_version': 1, 'adjudicator': 'adj', 'items': [
@@ -138,7 +140,7 @@ class AdjudicationTests(unittest.TestCase):
             export_adjudication(paths['p1'], paths['l1'], paths['p2'], paths['l2'],
                                 root / 'adjudication', root / 'key.json', seed=3)
             packet_path = root / 'adjudication' / 'adjudication-packet.json'
-            item = json.loads(packet_path.read_text())['items'][0]
+            item = json.loads(packet_path.read_text(encoding="utf-8"))['items'][0]
             base = {'schema_version': 1, 'adjudicator': 'adj', 'items': [
                 {'adjudication_id': item['adjudication_id'],
                  'decisions': [{'question': 'support', 'version': 0, 'label': 'unsupported'}],
@@ -188,7 +190,9 @@ class EnrichTests(unittest.TestCase):
                                start=date(2026, 8, 11), end=date(2026, 8, 11), seed=1 if reviewer == 'r1' else 2)
             packets, labels = {}, {}
             for reviewer in ('r1', 'r2'):
-                packet = json.loads((root / f'packets-{reviewer}' / 'reviewer-primary.json').read_text())
+                packet = json.loads(
+                    (root / f'packets-{reviewer}' / 'reviewer-primary.json').read_text(encoding="utf-8")
+                )
                 packets[reviewer] = packet
                 labels[reviewer] = {'schema_version': 1, 'reviewer': reviewer, 'packet': 'x', 'items': [
                     {'packet_id': it['packet_id'],
@@ -202,10 +206,10 @@ class EnrichTests(unittest.TestCase):
             export_adjudication(root / 'p-r1.json', root / 'l-r1.json', root / 'p-r2.json', root / 'l-r2.json',
                                 root / 'adjudication', root / 'adj-key.json', seed=4)
             packet_path = root / 'adjudication' / 'adjudication-packet.json'
-            before = json.loads(packet_path.read_text())
+            before = json.loads(packet_path.read_text(encoding="utf-8"))
             self.assertTrue(before['items'])
             result = enrich_evidence(packet_path, frame, start=date(2026, 8, 11), end=date(2026, 8, 11))
-            after = json.loads(packet_path.read_text())
+            after = json.loads(packet_path.read_text(encoding="utf-8"))
             self.assertEqual([i['adjudication_id'] for i in after['items']],
                              [i['adjudication_id'] for i in before['items']])
             self.assertEqual(after['items'][0]['labels'], before['items'][0]['labels'])
@@ -272,7 +276,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second_disputed_pair())
-            decisions = decide(json.loads(paths['adj'].read_text()), {
+            decisions = decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {
                 ('support', 0): 'unsupported', ('meaning_preservation', None): 'preserved',
                 ('readability', 0): 'fragment_or_incomplete'})
             pooled = run_outcomes(paths, decisions)
@@ -299,9 +303,9 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            decisions = decide(json.loads(paths['adj'].read_text()), {('support', 0): 'supported'})
+            decisions = decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {('support', 0): 'supported'})
             key = correspondence(root)
-            valid = json.loads(key.read_text())
+            valid = json.loads(key.read_text(encoding="utf-8"))
             cases = [None, {**valid, 'schema_version': 2}, {**valid, 'protocol_id': 'foreign'},
                      {**valid, 'mapping': {}}, {**valid, 'mapping': [None]},
                      {**valid, 'mapping': valid['mapping'][:1]},
@@ -321,7 +325,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second_disputed_pair())
-            packet = json.loads(paths['adj'].read_text())
+            packet = json.loads(paths['adj'].read_text(encoding="utf-8"))
             # Both shared items are adjudicated: the control on support, the pair on meaning and readability.
             self.assertEqual(len(packet['items']), 2)
             decisions = decide(packet, {('support', 0): 'unsupported', ('meaning_preservation', None): 'preserved',
@@ -364,7 +368,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            packet = json.loads(paths['adj'].read_text())
+            packet = json.loads(paths['adj'].read_text(encoding="utf-8"))
             decisions = decide(packet, {('support', 0): 'supported'})
             decisions['items'][0]['flags'] = [{'question': 'citations', 'version': 0, 'label': 'irrelevant_listed',
                                                'note': 'The listed source is about another event.'}]
@@ -381,7 +385,9 @@ class OutcomesTests(unittest.TestCase):
             root = Path(directory)
             # The pair differs only on readability, so it never reached the adjudicator.
             paths = exported(root, labels_second())
-            result = run_outcomes(paths, decide(json.loads(paths['adj'].read_text()), {('support', 0): 'supported'}))
+            result = run_outcomes(
+                paths, decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {('support', 0): 'supported'})
+            )
             self.assertEqual(result['unresolved_slots'], 1)
             readability = result['outcomes']['pairs']['readability']
             self.assertEqual((readability['count'], readability['of'], readability['unresolved']), (1, 2, 1))
@@ -394,9 +400,9 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            packet = json.loads(paths['adj'].read_text())
+            packet = json.loads(paths['adj'].read_text(encoding="utf-8"))
             decisions = decide(packet, {('support', 0): 'supported'})
-            key = json.loads(paths['key'].read_text())
+            key = json.loads(paths['key'].read_text(encoding="utf-8"))
             cases = []
             swapped = json.loads(json.dumps(key))
             swapped['mapping'][0]['reviewer_A'], swapped['mapping'][0]['reviewer_B'] = (
@@ -425,7 +431,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            decisions = decide(json.loads(paths['adj'].read_text()), {('support', 0): 'supported'})
+            decisions = decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {('support', 0): 'supported'})
             paths['dec'] = root / 'decisions.json'
             paths['dec'].write_text(json.dumps(decisions))
             digest = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()}
@@ -456,7 +462,7 @@ class OutcomesTests(unittest.TestCase):
             self.assertEqual(written['packet_correspondence_opened_at'], '2026-10-19T21:00:00Z')
             self.assertEqual(written['adjudicated_outcomes']['packet_correspondence_opened_at'],
                              '2026-10-19T21:00:00Z')
-            self.assertEqual(json.loads(record_path.read_text()), written)
+            self.assertEqual(json.loads(record_path.read_text(encoding="utf-8")), written)
             # A second run keeps the first opening time and refreshes the counts.
             later = run_outcomes(paths, decisions, opened_at='2026-10-20T09:00:00Z',
                                  correspondence_path=key, packet_opened_at='2026-10-20T10:00:00Z')
@@ -474,7 +480,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            decisions = decide(json.loads(paths['adj'].read_text()), {('support', 0): 'supported'})
+            decisions = decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {('support', 0): 'supported'})
             paths['dec'] = root / 'decisions.json'
             paths['dec'].write_text(json.dumps(decisions))
             key = correspondence(root)
@@ -495,7 +501,7 @@ class OutcomesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             paths = exported(root, labels_second())
-            decisions = decide(json.loads(paths['adj'].read_text()), {('support', 0): 'supported'})
+            decisions = decide(json.loads(paths['adj'].read_text(encoding="utf-8")), {('support', 0): 'supported'})
             result = run_outcomes(paths, decisions, correspondence_path=correspondence(root))
             record = root / 'record.json'
             record.write_text(json.dumps({'schema_version': 1}))
