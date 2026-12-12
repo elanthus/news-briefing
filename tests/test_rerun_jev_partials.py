@@ -119,12 +119,14 @@ class PartialReplayTests(unittest.TestCase):
                 self.assertEqual(set(repairs), {initial})
                 followup = judged - initial
                 self.assertGreater(followup, 0)
-                planned = json.loads((source / day / 'review' / 'report.json').read_text())['planned_checks']
+                planned = json.loads(
+                    (source / day / 'review' / 'report.json').read_text(encoding="utf-8")
+                )['planned_checks']
                 self.assertEqual(item['review_counts'], {
                     phase: {'calls': count, 'planned_checks': planned, 'returned_checks': planned,
                             'stop_code': None, 'reached_call_limit': False}
                     for phase, count in (('initial', initial), ('followup', followup))})
-                day_ledger = json.loads((root / 'supplement' / day / DAY_LEDGER).read_text())
+                day_ledger = json.loads((root / 'supplement' / day / DAY_LEDGER).read_text(encoding="utf-8"))
                 self.assertEqual(day_ledger, {**item, 'reported_cost_usd': day_ledger['reported_cost_usd'],
                                               'unknown_cost_calls': 0})
                 self.assertAlmostEqual(day_ledger['reported_cost_usd'], (judged + len(repairs)) * CALL_COST,
@@ -132,7 +134,7 @@ class PartialReplayTests(unittest.TestCase):
             serialized = json.dumps(result)
             for forbidden in ('headline', 'excerpt', 'prose', str(source), 'OPENROUTER'):
                 self.assertNotIn(forbidden, serialized)
-            self.assertEqual(json.loads((root / 'result.json').read_text()), result)
+            self.assertEqual(json.loads((root / 'result.json').read_text(encoding="utf-8")), result)
             with self.assertRaisesRegex(ValueError, 'must be new'):
                 replay(source, baseline, protocol, root / 'supplement', root / 'result.json', judge=Judge('never'))
 
@@ -140,7 +142,9 @@ class PartialReplayTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source, baseline, protocol = self.baseline(root)
-            protocol.write_text(json.dumps({**json.loads(protocol.read_text()), 'review_call_limit': 1}))
+            protocol.write_text(
+                json.dumps({**json.loads(protocol.read_text(encoding="utf-8")), 'review_call_limit': 1})
+            )
             with patch('rerun_jev_partials.MAX_CALLS', 1):
                 result = replay(source, baseline, protocol, root / 'supplement', root / 'result.json',
                                 judge=Judge('never'), code_commit='synthetic')
@@ -160,7 +164,7 @@ class PartialReplayTests(unittest.TestCase):
                 replay(source, baseline, protocol, root / 'supplement', root / 'result.json',
                        judge=judge, repair_provider=provider, code_commit='synthetic')
             day = root / 'supplement' / '2026-08-11'
-            record = json.loads((day / DAY_LEDGER).read_text())
+            record = json.loads((day / DAY_LEDGER).read_text(encoding="utf-8"))
             (judged, repairs), = calls
             self.assertEqual(set(record), {'report_date', 'source_day_sha256', 'baseline_audit_sha256',
                                            'copied_run_sha256', 'replay_audit_sha256', 'review_tree_sha256',
@@ -216,7 +220,7 @@ class PartialReplayTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source, baseline, protocol = self.baseline(root)
-            valid = json.loads(protocol.read_text())
+            valid = json.loads(protocol.read_text(encoding="utf-8"))
             for broken, message in (({**valid, 'review_call_limit': MAX_CALLS - 1}, 'review call limit differs'),
                                     ({**valid, 'baseline_metrics_sha256': '0' * 64}, 'baseline digest'),
                                     ({**valid, 'sample_dates': ['2026-08-11']}, 'protocol cohort must equal')):
@@ -226,7 +230,7 @@ class PartialReplayTests(unittest.TestCase):
                            judge=Judge('never'))
                 self.assertFalse((root / 'supplement').exists())
             # Source artifacts that still verify must also match the frozen metric rows.
-            frozen = baseline.read_text()
+            frozen = baseline.read_text(encoding="utf-8")
             for field, value in (('audit_sha256', '0' * 64), ('status', 'missing_review')):
                 metrics = json.loads(frozen)
                 next(row for row in metrics['days'] if row['report_date'] == '2026-08-12')[field] = value

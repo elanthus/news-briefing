@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from evaluator.research import migrate, verify
+from tests.fs_helpers import symlink
 
 
 def make_run(root: Path) -> tuple[Path, str]:
@@ -63,11 +64,12 @@ class ResearchMigrationTests(unittest.TestCase):
             for collections in ({"bad": "../study"}, {"a": "study", "b": "study/child"}):
                 with self.subTest(collections=collections), self.assertRaises(ValueError):
                     migrate(root, root / "dataset", collections=collections)
-            (root / "study/link").symlink_to(root / "study/file")
-            with self.assertRaises(ValueError):
-                migrate(root, root / "dataset", collections={"a": "study"})
-            self.assertFalse((root / "dataset").exists())
-            (root / "study/link").unlink()
+            with self.subTest("symlink"):
+                symlink(root / "study/link", root / "study/file")
+                with self.assertRaises(ValueError):
+                    migrate(root, root / "dataset", collections={"a": "study"})
+                self.assertFalse((root / "dataset").exists())
+                (root / "study/link").unlink()
             (root / "dataset").mkdir()
             with self.assertRaises(ValueError):
                 migrate(root, root / "dataset", collections={"a": "study"})

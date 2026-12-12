@@ -19,6 +19,18 @@ python3 -S -m unittest -v
 python3 -S -m unittest discover -s evaluator/tests -v
 ```
 
+On Windows, use `python` if your interpreter has no `python3` alias.
+Archive tests require OpenSSL on PATH or the standard Git for Windows installation.
+Symlink tests need Developer Mode or permission to create symbolic links.
+Keep tracked text files in LF format as specified in `.gitattributes`.
+Frozen evaluator protocols verify the exact bytes of these files.
+For an older CRLF checkout, use a fresh clone to run the hash checks.
+
+The publishing tools prefer the system time zone database.
+For offline hosts without one, `tzdata_fallback/New_York` contains the compiled
+`tzdata/zoneinfo/America/New_York` file from the Python `tzdata==2025.2` wheel
+(IANA 2025b). Refresh that file and its accompanying licenses if the rules change.
+
 To install optional evaluator development tools in an isolated environment:
 
 ```bash

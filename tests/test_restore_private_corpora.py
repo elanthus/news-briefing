@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 import restore_private_corpora
 from private_archive import create_encrypted_archive
+from tests.fs_helpers import symlink
 from tests.test_briefing_output import fixture_contract
 
 
@@ -121,7 +122,7 @@ class RestorePrivateCorporaTests(unittest.TestCase):
                     artifact = b"not a zip"
                 wrappers = self._local_wrapper(root, artifact)
                 path = wrappers / "manifest.json"
-                manifest = json.loads(path.read_text())
+                manifest = json.loads(path.read_text(encoding="utf-8"))
                 row = manifest["artifacts"][1]
                 if mutation == "digest":
                     row["sha256"] = "0" * 64
@@ -131,7 +132,7 @@ class RestorePrivateCorporaTests(unittest.TestCase):
                     row["id"] = "../10"
                 if mutation == "symlink":
                     (wrappers / "10.zip").unlink()
-                    (wrappers / "10.zip").symlink_to(root / "missing")
+                    symlink(wrappers / "10.zip", root / "missing")
                 path.write_text(json.dumps(manifest))
                 with self.assertRaises(ValueError):
                     restore_private_corpora.restore_local(wrappers, root / "output", "secret", date(2026, 8, 20))
@@ -143,7 +144,7 @@ class RestorePrivateCorporaTests(unittest.TestCase):
                 root = Path(directory)
                 wrappers = self._local_wrapper(root, self._artifact_zip(root, "secret"))
                 path = wrappers / "manifest.json"
-                value = json.loads(path.read_text())
+                value = json.loads(path.read_text(encoding="utf-8"))
                 value["artifacts"][1]["workflow_run"] = provenance
                 path.write_text(json.dumps(value))
                 with self.assertRaisesRegex(ValueError, "workflow provenance"):
@@ -162,7 +163,7 @@ class RestorePrivateCorporaTests(unittest.TestCase):
                 wrappers = self._local_wrapper(root, artifact)
                 (wrappers / "11.zip").write_bytes(other)
                 path = wrappers / "manifest.json"
-                value = json.loads(path.read_text())
+                value = json.loads(path.read_text(encoding="utf-8"))
                 value["artifacts"].append({"name": restore_private_corpora.DEFAULT_ARTIFACT_NAME, "id": 11,
                     "sha256": hashlib.sha256(other).hexdigest(), "bytes": len(other),
                     "workflow_run": self._workflow_run()})

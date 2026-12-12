@@ -38,10 +38,10 @@ class PublicationArtifactTests(unittest.TestCase):
     def test_equal_counts_do_not_prove_reference_position_alignment(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             day, original, _headline = prepared_day(Path(directory))
-            manifest = json.loads((original / "manifest.json").read_text())
+            manifest = json.loads((original / "manifest.json").read_text(encoding="utf-8"))
             attempt = next(row for row in manifest["attempts"] if row["index"] == manifest["final"]["attempt"])
             target = original / attempt["structured_artifact"]
-            candidate = json.loads(target.read_text())
+            candidate = json.loads(target.read_text(encoding="utf-8"))
             section = next(value for value in candidate["sections"].values() if len(value["topics"]) >= 2)
             section["topics"][0]["citation_refs"], section["topics"][1]["citation_refs"] = (
                 section["topics"][1]["citation_refs"], section["topics"][0]["citation_refs"])
@@ -55,11 +55,11 @@ class PublicationArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             day, original, _headline = prepared_day(Path(directory))
             target = original / "selected-evidence.json"
-            evidence = json.loads(target.read_text())
+            evidence = json.loads(target.read_text(encoding="utf-8"))
             section = next(value for value in evidence["sections"].values() if value["topics"])
             section["topics"][0]["evidence"][0]["summary"] = "Planted unrelated support."
             write_json_atomic(target, evidence)
-            manifest = json.loads((original / "manifest.json").read_text())
+            manifest = json.loads((original / "manifest.json").read_text(encoding="utf-8"))
             manifest["artifacts"][target.name] = sha256_file(target)
             write_json_atomic(original / "manifest.json", manifest)
             with self.assertRaisesRegex(ValueError, "frozen corpus projection"):
@@ -68,10 +68,10 @@ class PublicationArtifactTests(unittest.TestCase):
     def test_rehashed_candidate_prose_must_equal_published_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             day, original, _headline = prepared_day(Path(directory))
-            manifest = json.loads((original / "manifest.json").read_text())
+            manifest = json.loads((original / "manifest.json").read_text(encoding="utf-8"))
             attempt = next(row for row in manifest["attempts"] if row["index"] == manifest["final"]["attempt"])
             target = original / attempt["structured_artifact"]
-            candidate = json.loads(target.read_text())
+            candidate = json.loads(target.read_text(encoding="utf-8"))
             section = next(value for value in candidate["sections"].values() if value["topics"])
             section["topics"][0]["headline"] = "Different candidate headline"
             write_json_atomic(target, candidate)

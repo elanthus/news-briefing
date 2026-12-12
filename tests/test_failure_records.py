@@ -153,6 +153,6 @@ class FailureRecordTests(unittest.TestCase):
                     for index, candidate in enumerate(PRODUCTION_MODEL_CHAIN[:2])]
             write_chain_logs(root, "2026-09-07T00:00:00Z", rows, GenerationBudget())
             path = root / "fallback-log.json"
-            chain = json.loads(path.read_text())
+            chain = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(parse_failure(chain["failure"]).code, "chain_incomplete")
             self.assertEqual(summarize_failed_chain(chain), ())

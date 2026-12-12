@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import http.client
 import io
-import os
 import socket
 import threading
 import time
@@ -80,7 +79,8 @@ class _Exchange:
                 super().connect()
                 with exchange.lock:
                     if self.sock is not None:
-                        exchange.sockets.append(socket.socket(fileno=os.dup(self.sock.fileno())))
+                        # Duplicate the socket handle, including for TLS where SSLSocket.dup is unsupported.
+                        exchange.sockets.append(socket.socket(fileno=socket.dup(self.sock.fileno())))
                 # A resolver/connect may outlive the caller. Never send a paid
                 # request if it eventually completes after cancellation.
                 try:

@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from datetime import date
@@ -48,12 +49,13 @@ class AuditPacketTests(unittest.TestCase):
             day, run, audit = self.make_day(frame, split=True)
             result = export_packets(frame, root / 'packets', root / 'private/key.json', seed=11)
             self.assertEqual(result, {'pairs': 2, 'controls': 3, 'primary_items': 5, 'double_items': 3})
-            key = json.loads((root / 'private/key.json').read_text())
-            self.assertEqual((root / 'private/key.json').stat().st_mode & 0o777, 0o600)
+            key = json.loads((root / 'private/key.json').read_text(encoding="utf-8"))
+            if os.name == "posix":
+                self.assertEqual((root / 'private/key.json').stat().st_mode & 0o777, 0o600)
             mapping = {m['packet_id']: m for m in key['mapping']}
             primary_pairs, secondary_pairs = {}, {}
             for file, pair_map in [('reviewer-primary.json', primary_pairs), ('reviewer-double.json', secondary_pairs)]:
-                packet = json.loads((root / 'packets' / file).read_text())
+                packet = json.loads((root / 'packets' / file).read_text(encoding="utf-8"))
                 self.assertEqual(set(packet), {'schema_version', 'rubric', 'items'})
                 self.assertEqual(set(packet['rubric']['labels']),
                                  {'support', 'meaning_preservation', 'citations', 'readability'})
@@ -112,7 +114,7 @@ class AuditPacketTests(unittest.TestCase):
             result = export_packets(frame, root / 'packets', root / 'key.json', seed=1)
             self.assertEqual(result['controls'], 0)
             audit_path = day / 'review/audit.json'
-            value = json.loads(audit_path.read_text())
+            value = json.loads(audit_path.read_text(encoding="utf-8"))
             value['metadata']['schema_version'] = 2
             audit_path.write_text(json.dumps(value))
             with self.assertRaises(ValueError):
@@ -128,7 +130,7 @@ class AuditPacketTests(unittest.TestCase):
             self.make_day(frame)
             export_daily_packets(frame, root / 'packets', root / 'key.json',
                                  start=date(2026, 8, 10), end=date(2026, 8, 12))
-            key = json.loads((root / 'key.json').read_text())
+            key = json.loads((root / 'key.json').read_text(encoding="utf-8"))
             self.assertEqual([r['status'] for r in key['coverage']], ['missing_day', 'complete', 'missing_day'])
 
     def test_private_key_cannot_leak_into_packets_or_overwrite_inputs(self):
@@ -144,7 +146,7 @@ class AuditPacketTests(unittest.TestCase):
             (root / 'existing-key.json').write_text('keep private key')
             with self.assertRaises(ValueError):
                 export_packets(frame, root / 'packets', root / 'existing-key.json')
-            self.assertEqual((root / 'existing-key.json').read_text(), 'keep private key')
+            self.assertEqual((root / 'existing-key.json').read_text(encoding="utf-8"), 'keep private key')
             self.assertFalse((root / 'packets').exists())
 
     def test_date_identity_and_missing_review_coverage(self):
@@ -155,7 +157,7 @@ class AuditPacketTests(unittest.TestCase):
             day, _, _ = self.make_day(frame)
             (frame / '2026-08-12').mkdir()
             export_packets(frame, root / 'packets', root / 'key.json')
-            key = json.loads((root / 'key.json').read_text())
+            key = json.loads((root / 'key.json').read_text(encoding="utf-8"))
             self.assertEqual(key['coverage'][1]['status'], 'missing_review')
             day.rename(frame / '2026-08-13')
             with self.assertRaisesRegex(ValueError, 'corpus date binding'):

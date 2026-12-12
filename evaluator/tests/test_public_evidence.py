@@ -28,6 +28,7 @@ from evaluator.publication import (
     verify_public_run,
 )
 from evaluator.runner import ROOT
+from tests.fs_helpers import symlink
 
 
 def _refresh_sums(output: Path) -> None:
@@ -190,7 +191,7 @@ class PublicRunTest(unittest.TestCase):
                     member = output / filename
                     target = root / filename
                     member.rename(target)
-                    member.symlink_to(target)
+                    symlink(member, target)
                     with self.assertRaisesRegex(ValueError, message):
                         verify_public_run(output)
 
@@ -564,6 +565,8 @@ class RecordedCommandTest(unittest.TestCase):
             self.assertEqual(verify_public_run(assembled / bundle)["status"], "verified")
 
 
+    # Python 3.14 argparse also looks at the test runner's module spec when choosing prog.
+    @patch.object(sys.modules["__main__"], "__spec__", None)
     def test_malformed_asset_config_stops_export_with_one_line_and_no_output(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

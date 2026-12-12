@@ -142,7 +142,7 @@ def bloated(summary):
 
 def swap_actions(run):
     """Every excerpt swap recorded in a run's manifest."""
-    manifest = json.loads((run / 'manifest.json').read_text())
+    manifest = json.loads((run / 'manifest.json').read_text(encoding="utf-8"))
     return [action for attempt in manifest['attempts'] for action in (attempt.get('repair_actions') or [])
             if action['action'] == 'replace_summary_with_excerpt']
 
@@ -181,7 +181,7 @@ class SemanticRepairTests(unittest.TestCase):
             confirmer.model = DECIDER_MODEL
             daily_semantic_review(run, root / 'review', judge=judge, confirmer=confirmer,
                                   repair_provider=PatchProvider())
-            reports = [json.loads((root / 'review' / name).read_text())
+            reports = [json.loads((root / 'review' / name).read_text(encoding="utf-8"))
                        for name in ('report.json', 'post-review/report.json')]
         confirmations = [[c for c in r['calls'] if c.get('purpose') == 'isolated_confirmation'] for r in reports]
         self.assertTrue(all(confirmations))
@@ -224,10 +224,10 @@ class SemanticRepairTests(unittest.TestCase):
             record = prepare_publication(root, root / 'input.json', root / 'published', date(2026, 10, 1))
             self.assertEqual(record.disposition, 'ready')
             self.assertEqual(record.semantic_audit, audit)
-            markdown = (root / 'published/2026-10-01.md').read_text()
+            markdown = (root / 'published/2026-10-01.md').read_text(encoding="utf-8")
             self.assertNotIn(rows[0]['citation_urls'][0], markdown)
             for field, value in (('citation_urls', ['https://example.com/wrong']), ('evidence_index', 1)):
-                envelope = json.loads((root / 'jev-review/audit.json').read_text())
+                envelope = json.loads((root / 'jev-review/audit.json').read_text(encoding="utf-8"))
                 next(c for c in envelope['audit']['checks'] if c['check'] == 'irrelevant_citation'
                      and c['confirmation_label'] == 'confirmed')[field] = value
                 (root / 'jev-review/audit.json').write_text(json.dumps(envelope))
@@ -300,7 +300,7 @@ class SemanticRepairTests(unittest.TestCase):
             changed = next(t for t in audit['topics'] if t['changed'])
             self.assertEqual(changed['repair_status'], 'applied')
             self.assertEqual(changed['removed_evidence_count'], 0)
-            calls = json.loads((root / 'jev-review/repair/repair-calls.json').read_text())
+            calls = json.loads((root / 'jev-review/repair/repair-calls.json').read_text(encoding="utf-8"))
             self.assertEqual((calls[0]['status'], sum(c['status'] != 'code_preserved' for c in calls)),
                              ('code_preserved', 1))
             self.assertEqual(len(provider.requests), 1)
@@ -317,7 +317,9 @@ class SemanticRepairTests(unittest.TestCase):
             (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
             record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 9, 30))
             self.assertEqual(record.semantic_audit, audit)
-            self.assertIn(f'**{headline}** — {REPAIRED_PROSE}', (root / 'history/2026-09-30.md').read_text())
+            self.assertIn(
+                f'**{headline}** — {REPAIRED_PROSE}', (root / 'history/2026-09-30.md').read_text(encoding="utf-8")
+            )
 
     def test_repair_keeps_code_owned_tags_on_untouched_slots(self):
         """A replay inherits the swap tags of the slots it does not rewrite, and the verifier demands them."""
@@ -328,19 +330,19 @@ class SemanticRepairTests(unittest.TestCase):
             swaps = swap_actions(run)
             self.assertEqual(len(swaps), 1)
             self.assertTrue(swaps[0]['path'].startswith(f'topics.{sections[1]}['))
-            self.assertEqual((run / 'final.md').read_text().count('[verbatim]'), 1)
+            self.assertEqual((run / 'final.md').read_text(encoding="utf-8").count('[verbatim]'), 1)
             audit = daily_semantic_review(run, root / 'jev-review', judge=Judge(headline),
                                           repair_provider=PatchProvider())
             self.assertEqual(next(t for t in audit['topics'] if t['changed'])['repair_status'], 'applied')
             bound, selected = load_public_audit(run, root / 'jev-review')
             self.assertEqual(bound, audit)
             self.assertEqual(selected, root / 'jev-review/repair/run')
-            manifest = json.loads((selected / 'manifest.json').read_text())
+            manifest = json.loads((selected / 'manifest.json').read_text(encoding="utf-8"))
             final_attempt = next(a for a in manifest['attempts'] if a['index'] == manifest['final']['attempt'])
             self.assertEqual((final_attempt['kind'], final_attempt['repair_actions']), ('prose', swaps))
             (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
             record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 10, 26))
-            markdown = (root / 'history/2026-10-26.md').read_text()
+            markdown = (root / 'history/2026-10-26.md').read_text(encoding="utf-8")
             self.assertEqual(markdown.count('[verbatim]'), 1)
             self.assertIn(REPAIRED_PROSE, markdown)
             self.assertEqual(record.repair_actions, tuple(swaps))
@@ -352,7 +354,7 @@ class SemanticRepairTests(unittest.TestCase):
                                       max_corrections=0)
             self.assertEqual(run_workflow(FakeProvider([original.candidate]), settings, root / 'other').status,
                              'ready')
-            self.assertNotIn('[verbatim]', (root / 'other/final.md').read_text())
+            self.assertNotIn('[verbatim]', (root / 'other/final.md').read_text(encoding="utf-8"))
             target = StoryPosition.from_payload({'bucket': 'sections', 'section': sections[0], 'index': 0})
             with self.assertRaisesRegex(ValueError, 'unaffected rendered topic'):
                 verify_repair(run, root / 'other', {target}, set())
@@ -365,14 +367,14 @@ class SemanticRepairTests(unittest.TestCase):
             run, audit, first, second = split_review(root, bloat_section=other)
             swaps = swap_actions(run)
             self.assertEqual(len(swaps), 1)
-            self.assertEqual((run / 'final.md').read_text().count('[verbatim]'), 1)
+            self.assertEqual((run / 'final.md').read_text(encoding="utf-8").count('[verbatim]'), 1)
             bound, selected = load_public_audit(run, root / 'jev-review')
             self.assertEqual(bound, audit)
             self.assertEqual(selected, root / 'jev-review/assembly/run')
-            self.assertEqual((selected / 'final.md').read_text().count('[verbatim]'), 1)
+            self.assertEqual((selected / 'final.md').read_text(encoding="utf-8").count('[verbatim]'), 1)
             (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
             record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 10, 26))
-            markdown = (root / 'history/2026-10-26.md').read_text()
+            markdown = (root / 'history/2026-10-26.md').read_text(encoding="utf-8")
             self.assertEqual(markdown.count('[verbatim]'), 1)
             self.assertIn(f"**{second['headline']}** — {second['prose']}", markdown)
             self.assertEqual(record.repair_actions, tuple(swaps))
@@ -425,14 +427,14 @@ class SemanticRepairTests(unittest.TestCase):
                     self.assertEqual(assembled.candidate['sections'][section]['topics'][index],
                                      expected['sections'][section]['topics'][index])
             self.assertEqual(assembled.candidate['excluded_topics'], original.candidate['excluded_topics'])
-            metadata = json.loads((root / 'jev-review/audit.json').read_text())['metadata']
+            metadata = json.loads((root / 'jev-review/audit.json').read_text(encoding="utf-8"))['metadata']
             self.assertEqual(metadata['schema_version'], 3)
             self.assertEqual(metadata['accepted_targets'], [first_key.json_key()])
             self.assertFalse(metadata['post_review_clear'])
             self.assertTrue(metadata['applied'])
             (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
             record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 10, 13))
-            markdown = (root / 'history/2026-10-13.md').read_text()
+            markdown = (root / 'history/2026-10-13.md').read_text(encoding="utf-8")
             self.assertEqual(markdown.encode(), (selected / 'final.md').read_bytes())
             self.assertIn('**Repaired headline** — A supported complete sentence repair_1.', markdown)
             self.assertNotIn(REPAIRED_PROSE, markdown)
@@ -450,7 +452,7 @@ class SemanticRepairTests(unittest.TestCase):
                     (root / 'jev-review/assembly/run/final.md').write_text('Tampered.')
                 else:
                     path = root / 'jev-review/audit.json'
-                    envelope = json.loads(path.read_text())
+                    envelope = json.loads(path.read_text(encoding="utf-8"))
                     envelope['metadata']['accepted_targets'].append(
                         StoryPosition.from_payload(second['position']).json_key())
                     envelope['metadata']['accepted_targets'].sort()
@@ -469,7 +471,7 @@ class SemanticRepairTests(unittest.TestCase):
             self.assertEqual(audit['post_status'], 'complete')
             self.assertTrue(audit['followup_checks'])
             path = root / 'jev-review/audit.json'
-            envelope = json.loads(path.read_text())
+            envelope = json.loads(path.read_text(encoding="utf-8"))
             metadata = envelope['metadata']
             self.assertEqual(metadata['accepted_targets'], [StoryPosition.from_payload(first['position']).json_key()])
             self.assertEqual((metadata['applied'], metadata['repair_error_type']), (False, 'ValueError'))
@@ -491,7 +493,7 @@ class SemanticRepairTests(unittest.TestCase):
             self.assertEqual({t['repair_status'] for t in audit['topics'] if t['changed']}, {'rejected'})
             self.assertFalse((root / 'jev-review/assembly').exists())
             self.assertEqual(load_public_audit(run, root / 'jev-review')[1], run)
-            metadata = json.loads((root / 'jev-review/audit.json').read_text())['metadata']
+            metadata = json.loads((root / 'jev-review/audit.json').read_text(encoding="utf-8"))['metadata']
             self.assertEqual((metadata['accepted_targets'], metadata['applied']), ([], False))
 
     def test_grouping_repair_uses_subset_then_only_refrozen_evidence_for_prose(self):
@@ -558,7 +560,7 @@ class SemanticRepairTests(unittest.TestCase):
             daily_semantic_review(run, root / 'review',
                                   judge=Judge(headline), repair_provider=PatchProvider())
             path = root / 'review/audit.json'
-            envelope = json.loads(path.read_text())
+            envelope = json.loads(path.read_text(encoding="utf-8"))
             next(t for t in envelope['audit']['topics'] if t['changed'])['changed']['prose'] = 'Tampered.'
             path.write_text(json.dumps(envelope))
             self.assertEqual(load_public_audit(run, root / 'review'), (None, run))
@@ -571,7 +573,7 @@ class SemanticRepairTests(unittest.TestCase):
                 daily_semantic_review(run, root / 'review',
                                       judge=Judge(headline), repair_provider=PatchProvider())
                 path = root / ('review/audit.json' if tamper == 'audit-score' else 'review/post-review/report.json')
-                data = json.loads(path.read_text())
+                data = json.loads(path.read_text(encoding="utf-8"))
                 if tamper == 'audit-score':
                     row = next(c for c in data['audit']['checks'] if c['confirmation_label'] == 'confirmed')
                     row['probability'] = 0.85

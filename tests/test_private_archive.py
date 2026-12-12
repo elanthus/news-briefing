@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from private_archive import (
+    _openssl_executable,
     create_encrypted_archive,
     decrypt_archive,
     restore_corpora_from_tar,
@@ -23,6 +24,30 @@ def _restore(payload: bytes, output_dir: Path) -> tuple[Path, ...]:
         archive = Path(directory) / "corpora.tar.gz"
         archive.write_bytes(payload)
         return restore_corpora_from_tar(archive, output_dir, date(2026, 8, 20))
+
+
+class OpenSSLDiscoveryTests(unittest.TestCase):
+    def test_path_takes_precedence_over_bundled_openssl(self):
+        with patch("private_archive.shutil.which", return_value="custom/openssl.exe") as lookup:
+            self.assertEqual(_openssl_executable(), "custom/openssl.exe")
+            lookup.assert_called_once_with("openssl")
+
+    def test_windows_bundle_and_missing_executable(self):
+        base = Path("Program Files")
+        bundled = base / "Git/usr/bin/openssl.exe"
+        with (
+            patch("private_archive.shutil.which", return_value=None),
+            patch("private_archive.os") as windows,
+            patch.object(Path, "is_file", autospec=True) as exists,
+        ):
+            windows.name = "nt"
+            windows.environ = {"ProgramFiles": str(base)}
+            exists.return_value = True
+            self.assertEqual(_openssl_executable(), str(bundled))
+            exists.assert_called_once_with(bundled)
+            exists.return_value = False
+            with self.assertRaisesRegex(RuntimeError, "OpenSSL is required"):
+                _openssl_executable()
 
 
 class PrivateArchiveTests(unittest.TestCase):

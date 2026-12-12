@@ -263,7 +263,7 @@ class _CLIOutputLimitError(ValueError):
 def _stop_cli(process: subprocess.Popen[bytes]) -> None:
     """Stop the invocation and its ordinary descendants before closing pipes."""
     try:
-        if os.name == "posix":
+        if sys.platform != "win32" and os.name == "posix":
             try:
                 # The session is owned by this invocation, even if its leader has
                 # already exited while a descendant still holds an output pipe.

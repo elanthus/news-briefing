@@ -105,19 +105,19 @@ class RunJevStageTests(unittest.TestCase):
             restore = next(c for c in commands.calls if c[2].endswith('restore_private_corpora.py'))
             manifest = root.parent / 'stage-artifact-manifest.json'
             self.assertEqual(restore[restore.index('--artifact-manifest') + 1], str(manifest))
-            merged = json.loads(manifest.read_text())
+            merged = json.loads(manifest.read_text(encoding="utf-8"))
             # The audit root holds only dated day directories for the aggregator.
             self.assertTrue(all(child.name.startswith('2026-') for child in root.iterdir()))
             self.assertEqual([a['id'] for a in merged['artifacts']], [11, 12])
             self.assertTrue(all(a['workflow_run']['head_branch'] == 'main' for a in merged['artifacts']))
             self.assertEqual([r['status'] for r in records], ['reviewed', 'generation_failure', 'reviewed'])
-            record = json.loads((root / '2026-10-01' / DAY_RECORD).read_text())
+            record = json.loads((root / '2026-10-01' / DAY_RECORD).read_text(encoding="utf-8"))
             self.assertEqual(set(record['artifact_sha256']), {'run/fallback-log.json', 'corpora/2026-10-01.json',
                                                               'run/hy3/manifest.json', 'briefing.md',
                                                               'review/audit.json'})
             self.assertEqual(record['code_commit'], 'abc')
             self.assertAlmostEqual(record['costs']['review_reported_cost_usd'], 0.1)
-            failed = json.loads((root / '2026-10-02' / DAY_RECORD).read_text())
+            failed = json.loads((root / '2026-10-02' / DAY_RECORD).read_text(encoding="utf-8"))
             self.assertEqual(set(failed['artifact_sha256']), {'run/fallback-log.json', 'corpora/2026-10-02.json'})
             self.assertIn('cumulative reported cost USD 0.3200', messages[-1])
             # A second pass makes no further calls for completed days.
@@ -128,7 +128,7 @@ class RunJevStageTests(unittest.TestCase):
             self.assertEqual([r['status'] for r in again], [r['status'] for r in records])
             ledger = Path(directory) / 'ledger.json'
             write_ledger(records, ledger)
-            text = ledger.read_text()
+            text = ledger.read_text(encoding="utf-8")
             self.assertNotIn(str(root), text)
             self.assertEqual(len(json.loads(text)['days']), 3)
 
@@ -158,7 +158,7 @@ class RunJevStageTests(unittest.TestCase):
             records = run_sample(dates, root, wrappers, generation_usd=1.0,
                                  execute=commands, report=lambda _: None)
             self.assertEqual([r['status'] for r in records], ['reviewed', 'missing_day', 'reviewed'])
-            missing = json.loads((root / dates[1] / DAY_RECORD).read_text())
+            missing = json.loads((root / dates[1] / DAY_RECORD).read_text(encoding="utf-8"))
             self.assertEqual(missing['artifact_sha256'], {})
             self.assertFalse((root / dates[1] / 'run').exists())
             count = len(commands.calls)
@@ -188,7 +188,7 @@ class RunJevStageTests(unittest.TestCase):
                     run_sample(['2026-10-01'], root, preserved_wrappers(Path(directory) / 'w'),
                                generation_usd=1.0, execute=commands, report=lambda _: None)
                 self.assertEqual(commands.calls, [])
-                self.assertEqual((day / DAY_RECORD).read_text(), content)
+                self.assertEqual((day / DAY_RECORD).read_text(encoding="utf-8"), content)
 
     def test_interrupted_record_replacement_preserves_existing_record(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -200,7 +200,7 @@ class RunJevStageTests(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, 'interrupted'):
                     run_jev_stage.run_day('2026-10-01', root, Path(directory) / 'w',
                                           generation_usd=1.0, execute=FakeCommands(), commit='abc')
-            self.assertEqual(json.loads(record.read_text()), {'status': 'previous'})
+            self.assertEqual(json.loads(record.read_text(encoding="utf-8")), {'status': 'previous'})
             self.assertEqual(list(record.parent.glob('.*.tmp')), [])
 
     def test_provenance_manifest_joins_digests_with_workflow_runs_and_fails_closed(self):
@@ -208,7 +208,7 @@ class RunJevStageTests(unittest.TestCase):
             wrappers = preserved_wrappers(Path(directory) / 'w', ids=(11, 12, 13))
             output = Path(directory) / 'out' / 'artifact-manifest.json'
             self.assertEqual(provenance_manifest(wrappers, output), 3)
-            merged = json.loads(output.read_text())
+            merged = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual({a['name'] for a in merged['artifacts']}, {'briefing-corpus-archive'})
             self.assertEqual(set(merged['artifacts'][0]),
                              {'id', 'name', 'sha256', 'bytes', 'created_at', 'workflow_run'})
@@ -216,7 +216,7 @@ class RunJevStageTests(unittest.TestCase):
             reruns = preserved_wrappers(Path(directory) / 'reruns', ids=(11, 12, 112, 13))
             output = Path(directory) / 'reruns-out.json'
             self.assertEqual(provenance_manifest(reruns, output), 3)
-            merged = json.loads(output.read_text())
+            merged = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual([a['id'] for a in merged['artifacts']], [11, 112, 13])
             self.assertEqual(merged['superseded_same_day_wrappers'], [12])
             broken = preserved_wrappers(Path(directory) / 'broken', ids=(11, 12), drop_inventory_for=(12,))

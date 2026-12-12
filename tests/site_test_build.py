@@ -74,14 +74,14 @@ class BuildSiteTests(unittest.TestCase):
             prepare_publication(chain, root / "missing.json", root / "briefings", date(2026, 9, 6))
             build_site(root / "briefings", root / "site")
             for relative in ("index.html", "reports/2026-09-06.html"):
-                page = (root / "site" / relative).read_text()
+                page = (root / "site" / relative).read_text(encoding="utf-8")
                 self.assertIn("Every model in the fallback chain failed", page)
                 self.assertIn("Gemini 3.7 Flash", page)
                 self.assertIn("rejected the request", page)
                 self.assertNotIn("<script>private</script>", page)
             (root / "empty").mkdir()
             build_site(root / "empty", root / "rebuilt", prior_history=root / "site/history.json")
-            self.assertIn("rejected the request", (root / "rebuilt/index.html").read_text())
+            self.assertIn("rejected the request", (root / "rebuilt/index.html").read_text(encoding="utf-8"))
 
     def test_history_failure_metadata_rejects_unknown_text_and_public_prose(self) -> None:
         from build_site import _entry_from_payload
@@ -279,7 +279,7 @@ class BuildSiteTests(unittest.TestCase):
             self.assertNotIn("https://model.example/claim", report)
             self.assertNotIn("<script>", report)
             self.assertNotIn('href="javascript:', report)
-            history = json.loads((output / "history.json").read_text())
+            history = json.loads((output / "history.json").read_text(encoding="utf-8"))
             preview = history['entries'][0]
             self.assertIn('Important detail', preview['markdown'])
             self.assertEqual(preview['findings'], findings)
@@ -580,17 +580,17 @@ class BuildSiteTests(unittest.TestCase):
             briefings = root / "briefings"
             briefings.mkdir()
             markdown = "# Daily Briefing\n\nCurrent fixture.\n"
-            (briefings / "2026-08-20.md").write_text(markdown)
+            (briefings / "2026-08-20.md").write_bytes(markdown.encode())
             self._write_sidecar(briefings, date="2026-08-20", disposition="ready")
             sidecar = briefings / "2026-08-20.json"
-            payload = json.loads(sidecar.read_text())
+            payload = json.loads(sidecar.read_text(encoding="utf-8"))
             self.assertEqual(set(payload), SIDECAR_FIELDS)
             self.assertEqual(payload["integrity"]["decision"], "original_retained")
             self.assertEqual(payload["integrity"]["artifacts"][-1], {
                 "id": "published", "sha256": hashlib.sha256(markdown.encode()).hexdigest(),
             })
             build_site(briefings, root / "current")
-            current = json.loads((root / "current/history.json").read_text())["entries"][0]
+            current = json.loads((root / "current/history.json").read_text(encoding="utf-8"))["entries"][0]
             self.assertEqual(current["integrity"], payload["integrity"])
             for field in ("integrity", "semantic_audit"):
                 payload.pop(field)
@@ -1422,7 +1422,7 @@ class BuildSiteTests(unittest.TestCase):
             self.assertEqual(report.count('Accountability entry retained.'), 1)
             log = report.index('<section class="excluded-topics">')
             self.assertLess(log, report.index('Accountability entry retained.'))
-            index = (root / 'site/index.html').read_text()
+            index = (root / 'site/index.html').read_text(encoding="utf-8")
             self.assertIn('Summary.', index)
             self.assertNotIn('Accountability entry retained.', index)
 
@@ -2136,7 +2136,7 @@ class SemanticAuditSiteTests(unittest.TestCase):
             changed_topic['original']['prose'] = '<script>alert(1)</script>'
             (root / 'history/2026-09-30.json').write_text(json.dumps(payload))
             build_site(root / 'history', root / 'site')
-            page = (root / 'site/reports/2026-09-30.html').read_text()
+            page = (root / 'site/reports/2026-09-30.html').read_text(encoding="utf-8")
             self.assertIn('Original prose', page)
             self.assertIn('Changed prose — applied', page)
             self.assertNotIn('Semantic faithfulness was not assessed', page)
@@ -2146,14 +2146,14 @@ class SemanticAuditSiteTests(unittest.TestCase):
             self.assertEqual(page.count('<h4>Original prose</h4>'), sum(len(c['positions']) for c in audit['checks']
                                   if c['confirmation_label'] == 'confirmed' and c['check'] != 'duplicate'
                                   and c['positions'][0]['bucket'] == 'sections'))
-            history = json.loads((root / 'site/history.json').read_text())
+            history = json.loads((root / 'site/history.json').read_text(encoding="utf-8"))
             self.assertEqual(history['schema_version'], 10)
             self.assertEqual(history['entries'][0]['semantic_audit'], payload['semantic_audit'])
             self.assertNotIn('"evidence":', json.dumps(history['entries'][0]['semantic_audit']))
             self.assertNotIn('"prompt":', json.dumps(history['entries'][0]['semantic_audit']))
             (root / 'empty').mkdir()
             build_site(root / 'empty', root / 'rebuilt', prior_history=root / 'site/history.json')
-            self.assertEqual(page, (root / 'rebuilt/reports/2026-09-30.html').read_text())
+            self.assertEqual(page, (root / 'rebuilt/reports/2026-09-30.html').read_text(encoding="utf-8"))
 
     def test_summary_only_without_corrections_and_out_of_scope_checks(self):
         import build_site as build_site_module
@@ -2247,7 +2247,7 @@ class SemanticAuditSiteTests(unittest.TestCase):
             run, _headline = make_run(root)
             prepare_publication(run, root / 'input.json', root / 'history', date(2026, 9, 30))
             build_site(root / 'history', root / 'site')
-            old = json.loads((root / 'site/history.json').read_text())
+            old = json.loads((root / 'site/history.json').read_text(encoding="utf-8"))
             old['schema_version'] = 7
             for entry in old['entries']:
                 del entry['semantic_audit']
@@ -2256,7 +2256,7 @@ class SemanticAuditSiteTests(unittest.TestCase):
             (root / 'empty').mkdir()
             with self.assertRaises(ValueError):
                 build_site(root / 'empty', root / 'rebuilt', prior_history=root / 'legacy.json')
-            self.assertEqual(json.loads((root / 'legacy.json').read_text()), old)
+            self.assertEqual(json.loads((root / 'legacy.json').read_text(encoding="utf-8")), old)
 
 
 
@@ -2273,7 +2273,7 @@ class IntegrityReportTests(unittest.TestCase):
             root = Path(directory)
             run, _ = make_run(root)
             corpus_path = run / 'corpus.json'
-            corpus = json.loads(corpus_path.read_text())
+            corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
             source = {**corpus['sources'][0], 'source_id': 'ordinary quiet feed', 'status': 'quiet',
                       'parsed_entries': 3, 'dated_entries': 3, 'retained_entries': 0, 'retained_bytes': 0,
                       'estimated_tokens': 0, 'error_type': 'NoWindowEntries', 'message': 'private feed detail'}
@@ -2281,7 +2281,7 @@ class IntegrityReportTests(unittest.TestCase):
             corpus['errors'] = []
             corpus_path.write_text(json.dumps(corpus))
             manifest_path = run / 'manifest.json'
-            manifest = json.loads(manifest_path.read_text())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             manifest['artifacts']['corpus.json'] = hashlib.sha256(corpus_path.read_bytes()).hexdigest()
             manifest_path.write_text(json.dumps(manifest))
             record = prepare_publication(run, root / 'missing.json', root / 'public', date(2026, 9, 30))
@@ -2354,18 +2354,18 @@ class IntegrityReportTests(unittest.TestCase):
             self.assertNotIn('Follow-up statistics unavailable', page)
             build_site(root / 'public', root / 'site')
             prior = root / 'site/history.json'
-            stored = json.loads(prior.read_text())['entries'][0]
+            stored = json.loads(prior.read_text(encoding="utf-8"))['entries'][0]
             self.assertIsNotNone(stored['integrity'])
             self.assertIsNotNone(stored['semantic_audit'])
             sidecar = root / 'public/2026-09-30.json'
-            nullable = json.loads(sidecar.read_text())
+            nullable = json.loads(sidecar.read_text(encoding="utf-8"))
             nullable.update(integrity=None, semantic_audit=None)
             sidecar.write_text(json.dumps(nullable))
             for replace_existing in (False, True):
                 with self.subTest(replace_existing=replace_existing):
                     output = root / f'rebuilt-{replace_existing}'
                     build_site(root / 'public', output, prior_history=prior, replace_existing=replace_existing)
-                    rebuilt = json.loads((output / 'history.json').read_text())['entries'][0]
+                    rebuilt = json.loads((output / 'history.json').read_text(encoding="utf-8"))['entries'][0]
                     self.assertIsNone(rebuilt['integrity'])
                     self.assertIsNone(rebuilt['semantic_audit'])
                     self.assertEqual(rebuilt['markdown'], stored['markdown'])
@@ -2382,13 +2382,13 @@ class IntegrityReportTests(unittest.TestCase):
             run, _ = make_run(root)
             record = prepare_publication(run, root / 'input.json', root / 'public', date(2026, 9, 30))
             build_site(root / 'public', root / 'site')
-            current = json.loads((root / 'site/history.json').read_text())
+            current = json.loads((root / 'site/history.json').read_text(encoding="utf-8"))
             self.assertEqual(current['entries'][0]['integrity'], record.payload()['integrity'])
             (root / 'empty').mkdir()
             build_site(root / 'empty', root / 'rebuilt', prior_history=root / 'site/history.json')
-            self.assertEqual(current, json.loads((root / 'rebuilt/history.json').read_text()))
+            self.assertEqual(current, json.loads((root / 'rebuilt/history.json').read_text(encoding="utf-8")))
             sidecar = root / 'public/2026-09-30.json'
-            legacy_sidecar = json.loads(sidecar.read_text())
+            legacy_sidecar = json.loads(sidecar.read_text(encoding="utf-8"))
             del legacy_sidecar['integrity']
             sidecar.write_text(json.dumps(legacy_sidecar))
             with self.assertRaises(ValueError):
@@ -2501,8 +2501,8 @@ class IntegrityReportTests(unittest.TestCase):
             build_site(root / 'public', root / 'site')
             (root / 'empty').mkdir()
             build_site(root / 'empty', root / 'rebuilt', prior_history=root / 'site/history.json')
-            self.assertEqual((root / 'site/reports/2026-10-13.html').read_text(),
-                             (root / 'rebuilt/reports/2026-10-13.html').read_text())
+            self.assertEqual((root / 'site/reports/2026-10-13.html').read_text(encoding="utf-8"),
+                             (root / 'rebuilt/reports/2026-10-13.html').read_text(encoding="utf-8"))
 
     def test_integrity_published_digest_rejects_tampering_and_preserves_exact_bytes(self):
         import hashlib
@@ -2527,14 +2527,14 @@ class IntegrityReportTests(unittest.TestCase):
             self.assertEqual(entry.integrity['decision'], 'repaired_applied')
             build_site(root / 'public', root / 'site')
             history = root / 'site/history.json'
-            valid_history = json.loads(history.read_text())
+            valid_history = json.loads(history.read_text(encoding="utf-8"))
             markdown.write_bytes(b'Unrelated publication text.\n')
             with self.assertRaisesRegex(ValueError, 'published artifact does not match Markdown'):
                 site._entry_from_sidecar(sidecar)
             with self.assertRaisesRegex(ValueError, 'published artifact does not match Markdown'):
                 build_site(root / 'public', root / 'replacement', prior_history=history, replace_existing=True)
             markdown.write_bytes(valid_bytes)
-            tampered = json.loads(history.read_text())
+            tampered = json.loads(history.read_text(encoding="utf-8"))
             tampered['entries'][0]['markdown'] = 'Unrelated restored history text.'
             history.write_text(json.dumps(tampered))
             with self.assertRaisesRegex(ValueError, 'published artifact does not match Markdown'):
@@ -2542,13 +2542,13 @@ class IntegrityReportTests(unittest.TestCase):
             history.write_text(json.dumps(valid_history))
             (root / 'empty').mkdir()
             build_site(root / 'empty', root / 'rebuilt', prior_history=history)
-            self.assertEqual(valid_history, json.loads((root / 'rebuilt/history.json').read_text()))
+            self.assertEqual(valid_history, json.loads((root / 'rebuilt/history.json').read_text(encoding="utf-8")))
             build_site(root / 'public', root / 'replacement', prior_history=history, replace_existing=True)
-            self.assertEqual(valid_history, json.loads((root / 'replacement/history.json').read_text()))
+            self.assertEqual(valid_history, json.loads((root / 'replacement/history.json').read_text(encoding="utf-8")))
             # Exact UTF-8 identity must survive CRLF sidecars and JSON history;
             # universal-newline text reads would incorrectly reject this input.
             crlf_bytes = valid_bytes.replace(b'\n', b'\r\n')
-            payload = json.loads(sidecar.read_text())
+            payload = json.loads(sidecar.read_text(encoding="utf-8"))
             for artifact in payload['integrity']['artifacts']:
                 if artifact['id'] in {'published', 'candidate'}:
                     artifact['sha256'] = hashlib.sha256(crlf_bytes).hexdigest()
@@ -2708,7 +2708,7 @@ class ReaderFacingReportTests(unittest.TestCase):
             self.assertNotIn("Verified source health", report)
             self.assertNotIn("Corpus health", report)
             # Page rendering only: the stored footer keeps its checked wording.
-            stored = json.loads((site / "history.json").read_text())["entries"][0]["markdown"]
+            stored = json.loads((site / "history.json").read_text(encoding="utf-8"))["entries"][0]["markdown"]
             self.assertIn("- Coverage: `degraded`", stored)
             self.assertIn("**Source issues**", stored)
 

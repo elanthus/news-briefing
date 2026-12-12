@@ -80,7 +80,7 @@ class IntegrityPipelineTests(unittest.TestCase):
         # A single run's review sits beside it; daily chains store it under their root.
         (root / "fallback-log.json").write_text(json.dumps({"status": "ready", "selected_run_dir": "run"}))
         record = prepare_publication(root, root / "input.json", root / "history", date(2026, 10, 1))
-        return run, record, json.loads((root / "jev-review/audit.json").read_text())
+        return run, record, json.loads((root / "jev-review/audit.json").read_text(encoding="utf-8"))
 
     def test_corpus_health_distinguishes_undated_empty_and_filtered_quiet_sources(self):
         import corpus_schema
@@ -278,7 +278,7 @@ class IntegrityPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             run, _, envelope = self.run_review(root, judge=lambda h, r: Judge("never flagged"))
-            manifest = json.loads((run / "manifest.json").read_text())
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
             final = manifest["attempts"][-1]
             history = [copy.deepcopy(final), copy.deepcopy(final)]
             history[0].update(index=1, kind="selection_repair", repair_actions=[{"action": "drop_entry", "path":
@@ -345,16 +345,17 @@ class IntegrityPipelineTests(unittest.TestCase):
             run, headline = make_run(root, grouping=True)
             topic = next(t for t in load_topics(run)[0] if t["headline"] == headline)
             # This fixture begins with complete prose so preserving it satisfies the existing repair policy.
-            manifest = json.loads((run / "manifest.json").read_text())
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
             attempt = next(a for a in manifest["attempts"] if a["index"] == manifest["final"]["attempt"])
-            candidate = json.loads((run / attempt["structured_artifact"]).read_text())
+            candidate = json.loads((run / attempt["structured_artifact"]).read_text(encoding="utf-8"))
             pos = topic["position"]
             complete = "The Supreme Court will hear arguments on Nov. 3."
             candidate["sections"][pos["section"]]["topics"][pos["index"]]["summary"] = complete
             (run / attempt["structured_artifact"]).write_text(json.dumps(candidate))
             manifest["artifacts"][attempt["structured_artifact"]] = sha256_file(run / attempt["structured_artifact"])
             for name in ("final.md", attempt["briefing_artifact"]):
-                (run / name).write_text((run / name).read_text().replace(topic["prose"], complete))
+                text = (run / name).read_text(encoding="utf-8").replace(topic["prose"], complete)
+                (run / name).write_bytes(text.encode("utf-8"))
                 manifest["artifacts"][name] = sha256_file(run / name)
             manifest["final"]["output_sha256"] = sha256_file(run / "final.md")
             (run / "manifest.json").write_text(json.dumps(manifest))

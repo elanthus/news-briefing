@@ -247,8 +247,8 @@ class JevReviewTests(unittest.TestCase):
     @staticmethod
     def rewrite_evidence(run, before, after):
         """Replace one recorded evidence string and re-bind its manifest hash."""
-        manifest = json.loads((run / "manifest.json").read_text())
-        evidence = json.loads((run / "selected-evidence.json").read_text())
+        manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+        evidence = json.loads((run / "selected-evidence.json").read_text(encoding="utf-8"))
         count = 0
 
         def walk(value):
@@ -272,8 +272,8 @@ class JevReviewTests(unittest.TestCase):
             run = self.make_run(Path(directory), self.escaped_corpus())
             self.assertEqual(self.rewrite_evidence(run, self.CURRENT_SUMMARY, self.HISTORICAL_SUMMARY), 1)
             state = load_verified_run(run)
-            corpus = json.loads((run / "corpus.json").read_text())
-            frozen = json.loads((run / "frozen-selection.json").read_text())
+            corpus = json.loads((run / "corpus.json").read_text(encoding="utf-8"))
+            frozen = json.loads((run / "frozen-selection.json").read_text(encoding="utf-8"))
             self.assertEqual(state.evidence, project_selected_evidence(frozen, project_corpus(corpus)))
             self.assertEqual(state.hashes["selected-evidence.json"], sha256_file(run / "selected-evidence.json"))
             summaries = [source["summary"] for topic in state.topics for source in topic["evidence"]]
@@ -306,7 +306,7 @@ class JevReviewTests(unittest.TestCase):
     def test_current_recorded_evidence_is_accepted_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             run = self.make_run(Path(directory), self.escaped_corpus())
-            recorded = json.loads((run / "selected-evidence.json").read_text())
+            recorded = json.loads((run / "selected-evidence.json").read_text(encoding="utf-8"))
             self.assertIn(self.CURRENT_SUMMARY, json.dumps(recorded))
             self.assertEqual(redecode_redacted_text(recorded), recorded)
             self.assertEqual(load_verified_run(run).evidence, recorded)
@@ -389,7 +389,7 @@ class JevReviewTests(unittest.TestCase):
 
             def changed_after_load(path):
                 state = load_verified_run(path)
-                manifest = json.loads((path / "manifest.json").read_text())
+                manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
                 manifest["attempts"] = []
                 write_json_atomic(path / "manifest.json", manifest)
                 return state
@@ -412,10 +412,10 @@ class JevReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             run = self.make_run(root)
-            manifest = json.loads((run / "manifest.json").read_text())
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
             name = next(row["structured_artifact"] for row in manifest["attempts"]
                         if row["index"] == manifest["final"]["attempt"])
-            candidate = json.loads((run / name).read_text())
+            candidate = json.loads((run / name).read_text(encoding="utf-8"))
             topics = next(section["topics"] for section in candidate["sections"].values()
                           if len(section["topics"]) > 1)
             topics[0], topics[1] = topics[1], topics[0]
@@ -429,8 +429,8 @@ class JevReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             run = self.make_run(root)
-            manifest = json.loads((run / "manifest.json").read_text())
-            evidence = json.loads((run / "selected-evidence.json").read_text())
+            manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+            evidence = json.loads((run / "selected-evidence.json").read_text(encoding="utf-8"))
             topic = next(section["topics"][0] for section in evidence["sections"].values()
                          if section["topics"])
             topic["evidence"][0]["title"] = "Invented support"
@@ -543,7 +543,7 @@ class JevReviewTests(unittest.TestCase):
                     self.assertEqual(run_daily_briefing.main(), 0)
                 self.assertIn(type(exception).__name__, stderr.getvalue())
                 self.assertNotIn("secret", stderr.getvalue())
-                self.assertEqual(output.read_text(), "Original ready briefing.")
+                self.assertEqual(output.read_text(encoding="utf-8"), "Original ready briefing.")
 
     def test_daily_cli_rejects_removed_mode_flag(self):
         import run_daily_briefing

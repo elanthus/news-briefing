@@ -41,11 +41,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import IO, Any, Protocol
-from zoneinfo import ZoneInfo
 
 import site_metrics
+from publication_time import new_york
 
-NEW_YORK = ZoneInfo("America/New_York")
+NEW_YORK = new_york()
 WORKFLOW_FILE = "daily-briefing.yml"
 METRICS_URL = "https://elanthus.github.io/news-briefing/metrics.json"
 API_ROOT = "https://api.github.com"

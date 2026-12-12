@@ -14,6 +14,7 @@ import corpus_schema
 from agent_runner.failures import FailureRecord
 from agent_runner.integrity import run_provenance
 from prepare_publication import _degraded_sources, prepare_publication
+from tests.fs_helpers import symlink
 
 
 class PreparePublicationTests(unittest.TestCase):
@@ -142,7 +143,7 @@ class PreparePublicationTests(unittest.TestCase):
             content = b"outside briefing\n"
             (outside / "final.md").write_bytes(content)
             self._write_manifest(outside, "ready", "final", "final.md", content, [])
-            (chain / "outbound").symlink_to(outside, target_is_directory=True)
+            symlink(chain / "outbound", outside, target_is_directory=True)
             (chain / "fallback-log.json").write_text(
                 json.dumps({"status": "ready", "selected_run_dir": "outbound"}),
                 encoding="utf-8",

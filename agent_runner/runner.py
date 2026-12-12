@@ -160,7 +160,7 @@ def _git_provenance() -> dict[str, Any]:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "source_sha256": {
-            str(path.relative_to(ROOT)): sha256_file(path)
+            path.relative_to(ROOT).as_posix(): sha256_file(path)
             for path in runtime_paths
         },
     }

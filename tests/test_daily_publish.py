@@ -9,8 +9,23 @@ import unittest
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import daily_publish
+import publication_time
+
+
+class PublicationTimeTests(unittest.TestCase):
+    def test_offline_fallback_observes_both_new_york_clock_changes(self) -> None:
+        with patch("publication_time.ZoneInfo") as zone:
+            zone.side_effect = ZoneInfoNotFoundError("America/New_York")
+            zone.from_file = ZoneInfo.from_file
+            eastern = publication_time.new_york()
+        for month, day, hour, expected in ((3, 8, 6, 1), (3, 8, 7, 3), (11, 1, 5, 1), (11, 1, 6, 1)):
+            local = datetime(2026, month, day, hour, tzinfo=UTC).astimezone(eastern)
+            self.assertEqual(local.hour, expected)
+            self.assertEqual(local.fold, int(month == 11 and hour == 6))
 
 
 class FakeRunner:

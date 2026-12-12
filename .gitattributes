@@ -1,0 +1,3 @@
+# Keep the bytes used by frozen protocols, manifests and evidence checksums stable.
+* text=auto eol=lf
+tzdata_fallback/New_York binary

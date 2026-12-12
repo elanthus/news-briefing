@@ -87,7 +87,7 @@ class GenerationBudgetTests(unittest.TestCase):
         ) as factory:
             root = Path(directory)
             result = run_fallback_chain(settings(root), root / "chain", max_tokens=100_000)
-            log = json.loads((root / "chain/fallback-log.json").read_text())
+            log = json.loads((root / "chain/fallback-log.json").read_text(encoding="utf-8"))
         self.assertEqual(result.status, "failed")
         self.assertEqual(len(provider.requests), 1)
         self.assertEqual(factory.call_count, 1)
@@ -104,7 +104,7 @@ class GenerationBudgetTests(unittest.TestCase):
         ) as factory:
             root = Path(directory)
             run_fallback_chain(settings(root), root / "chain", max_tokens=100_000)
-            log = json.loads((root / "chain/fallback-log.json").read_text())
+            log = json.loads((root / "chain/fallback-log.json").read_text(encoding="utf-8"))
         self.assertEqual(factory.call_count, 1)
         self.assertEqual(log["generation_budget"]["unknown_cost_calls"], 1)
         self.assertEqual(log["generation_budget"]["stop_reason"], "ambiguous_completion")
@@ -119,7 +119,7 @@ class GenerationBudgetTests(unittest.TestCase):
         ) as factory:
             root = Path(directory)
             run_fallback_chain(settings(root), root / "chain", max_tokens=100_000)
-            log = json.loads((root / "chain/fallback-log.json").read_text())
+            log = json.loads((root / "chain/fallback-log.json").read_text(encoding="utf-8"))
         self.assertEqual(factory.call_count, 1)
         self.assertEqual(log["generation_budget"]["stop_reason"], "ambiguous_completion")
         self.assertGreater(log["generation_budget"]["unknown_reserved_usd"], 0)
@@ -133,7 +133,7 @@ class GenerationBudgetTests(unittest.TestCase):
         ) as factory:
             root = Path(directory)
             result = run_fallback_chain(settings(root), root / "chain", max_tokens=100_000)
-            log = json.loads((root / "chain/fallback-log.json").read_text())
+            log = json.loads((root / "chain/fallback-log.json").read_text(encoding="utf-8"))
             self.assertTrue((root / "briefing.md").is_file())
         self.assertEqual(result.status, "ready")
         self.assertEqual(factory.call_count, 1)
@@ -152,7 +152,7 @@ class GenerationBudgetTests(unittest.TestCase):
             root = Path(directory)
             with self.assertRaises(GenerationBudgetExceeded):
                 run_workflow(provider, settings(root), root / "run", budget=budget)
-            manifest = json.loads((root / "run/manifest.json").read_text())
+            manifest = json.loads((root / "run/manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(len(provider.requests), 1)
         self.assertLessEqual(provider.requests[0].timeout_seconds, 5)
         self.assertEqual(manifest["generation_budget"]["stop_reason"], "elapsed_time")
@@ -212,7 +212,7 @@ class GenerationBudgetTests(unittest.TestCase):
                     manual_report_date="", root=root, runner=run)
                 self.assertEqual(status, 1)
                 self.assertEqual(len(generated), 1)
-                self.assertEqual((root / "reports/2026-10-04.md").read_text(), "ready result")
-                stopped = json.loads((root / "runs/2026-10-05/fallback-log.json").read_text())
+                self.assertEqual((root / "reports/2026-10-04.md").read_text(encoding="utf-8"), "ready result")
+                stopped = json.loads((root / "runs/2026-10-05/fallback-log.json").read_text(encoding="utf-8"))
                 self.assertTrue(stopped["generation_budget"]["stop_reason"])
                 self.assertEqual(stopped["attempts"], [])
