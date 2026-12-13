@@ -11,7 +11,7 @@ class PublicationFailureTests(unittest.TestCase):
             FailureRecord("empty_response"),
             FailureRecord("invalid_request", status_code=400),
         ]
-        models = list(MODEL_LABELS)
+        models = list(MODEL_LABELS)[:len(reasons)]
         log = {"schema_version": 2, "status": "failed", "model_chain": models, "attempts": [
             {"model": model, "status": "failed", "failure": reason.payload(),
              "failure_reason": "private arbitrary message"}

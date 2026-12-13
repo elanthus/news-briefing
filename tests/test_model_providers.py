@@ -167,7 +167,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(result.cost_usd, 0.01)
 
     def test_openrouter_strips_unique_items_only_for_incompatible_models(self):
-        """hy3's backends cannot compile uniqueItems; every other model keeps it."""
+        """Listed models have uniqueItems stripped; every other model keeps it."""
         schema = {
             "type": "object",
             "properties": {
@@ -176,12 +176,25 @@ class ProviderTests(unittest.TestCase):
             "required": ["refs"],
             "additionalProperties": False,
         }
-        stripped = sent_schema(OpenRouterProvider("tencent/hy3"), schema)
+        stripped = sent_schema(OpenRouterProvider("meta/muse-ember"), schema)
         kept = sent_schema(OpenRouterProvider("vendor/model"), schema)
 
         self.assertNotIn("uniqueItems", stripped["properties"]["refs"])
         self.assertTrue(kept["properties"]["refs"]["uniqueItems"])
         self.assertTrue(schema["properties"]["refs"]["uniqueItems"])
+
+    def test_openrouter_omits_temperature_only_when_none(self):
+        """Requests require every sent parameter, so an unsupported temperature must not be sent."""
+        omitted = sent_payload(OpenRouterProvider("vendor/model", temperature=None))
+        sent = sent_payload(OpenRouterProvider("vendor/model", temperature=0.2))
+
+        self.assertNotIn("temperature", omitted)
+        self.assertEqual(sent["temperature"], 0.2)
+        self.assertEqual(omitted["provider"], {"require_parameters": True})
+
+    def test_openai_compatible_provider_requires_a_temperature(self):
+        with self.assertRaisesRegex(ValueError, "needs a temperature"):
+            provider_for("openai-compatible", "qwen3:32b", temperature=None)
 
     def test_openrouter_reasoning_can_be_explicitly_disabled(self):
         provider = OpenRouterProvider("vendor/model", reasoning_enabled=False)

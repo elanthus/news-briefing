@@ -7,9 +7,16 @@ from dataclasses import asdict, dataclass
 from agent_runner.failures import parse_failure
 
 MODEL_LABELS = {
+    "anthropic/claude-haiku-5.5": "Claude Haiku 5.5",
+    "deepseek/deepseek-v4.1-flash-1017": "DeepSeek V4.1 Flash",
+    "meta/muse-ember": "Muse Ember",
+    "z-ai/glm-5.3": "GLM 5.3",
+    "google/gemini-3.7-flash": "Gemini 3.7 Flash",
+    # Retired from the production chain on 2026-12-13. Published entries inside
+    # the retention window still name them, and this map is the allowlist that
+    # parses those entries.
     "tencent/hy3": "Tencent HY3",
     "deepseek/deepseek-v4-flash-0731": "DeepSeek V4 Flash",
-    "google/gemini-3.7-flash": "Gemini 3.7 Flash",
 }
 FAILURE_MESSAGES = {
     "duplicate_story": "The generated briefing repeated a story and did not pass validation.",

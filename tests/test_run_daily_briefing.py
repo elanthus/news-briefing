@@ -76,7 +76,7 @@ class DailyBriefingFallbackTests(unittest.TestCase):
                     provider.max_tokens,
                 ))
                 run_dir.mkdir(parents=True)
-                if provider.model == "tencent/hy3":
+                if provider.model == PRODUCTION_MODEL_CHAIN[0].model:
                     failure = ProviderError(
                         "openrouter HTTP 404: model not found",
                         transient=False,
@@ -88,9 +88,9 @@ class DailyBriefingFallbackTests(unittest.TestCase):
                         encoding="utf-8",
                     )
                     raise failure
-                if provider.model == "deepseek/deepseek-v4-flash-0731":
+                if provider.model != PRODUCTION_MODEL_CHAIN[-1].model:
                     preview = run_dir / "preview.md"
-                    preview.write_text("quarantined DeepSeek report\n", encoding="utf-8")
+                    preview.write_text("quarantined fallback report\n", encoding="utf-8")
                     (run_dir / "manifest.json").write_text(
                         json.dumps(
                             {
@@ -159,15 +159,18 @@ class DailyBriefingFallbackTests(unittest.TestCase):
         self.assertEqual(
             seen,
             [
-                ("tencent/hy3", 0.2, "high", 100_000),
-                ("deepseek/deepseek-v4-flash-0731", 0.2, "high", 100_000),
+                ("anthropic/claude-haiku-5.5", None, "high", 100_000),
+                ("deepseek/deepseek-v4.1-flash-1017", 0.2, "high", 100_000),
+                ("meta/muse-ember", 0.2, "high", 100_000),
+                ("z-ai/glm-5.3", 0.2, "high", 100_000),
                 ("google/gemini-3.7-flash", 0.2, None, 65_536),
             ],
         )
         self.assertEqual(result.status, "ready")
         self.assertEqual(result.selected_model, "google/gemini-3.7-flash")
         self.assertEqual(log["selected_model"], "google/gemini-3.7-flash")
-        self.assertIn("ungrounded_link: outside corpus", log["attempts"][1]["failure_reason"])
+        for attempt in log["attempts"][1:-1]:
+            self.assertIn("ungrounded_link: outside corpus", attempt["failure_reason"])
         self.assertEqual(log["schema_version"], 2)
         self.assertEqual(log["attempts"][0]["failure"]["code"], "invalid_request")
         self.assertEqual(log["attempts"][0]["failure"]["status_code"], 404)
@@ -186,10 +189,10 @@ class DailyBriefingFallbackTests(unittest.TestCase):
             def fake_run(provider, run_settings, run_dir, *, budget):
                 run_dir.mkdir(parents=True)
                 budget.reserve("prompt", {}, 10, 60)
-                if provider.model == "tencent/hy3":
+                if provider.model == PRODUCTION_MODEL_CHAIN[0].model:
                     budget.settle(0.004)  # billed, then the attempt failed anyway
                     raise ProviderError("openrouter HTTP 500", transient=False, status_code=500)
-                if provider.model == "deepseek/deepseek-v4-flash-0731":
+                if provider.model == PRODUCTION_MODEL_CHAIN[1].model:
                     budget.settle(None)  # billing never arrived
                     preview = run_dir / "preview.md"
                     preview.write_text("quarantined\n", encoding="utf-8")
@@ -280,7 +283,7 @@ class DailyBriefingFallbackTests(unittest.TestCase):
             log = json.loads((root / "run/fallback-log.json").read_text(encoding="utf-8"))
 
         self.assertEqual(seen, [PRODUCTION_MODEL_CHAIN[0].model])
-        self.assertEqual(result.selected_model, "tencent/hy3")
+        self.assertEqual(result.selected_model, PRODUCTION_MODEL_CHAIN[0].model)
         self.assertEqual(len(log["attempts"]), 1)
 
     def test_uncorrected_opaque_reference_advances_to_fallback_model(self) -> None:
@@ -353,7 +356,7 @@ class DailyBriefingFallbackTests(unittest.TestCase):
             def fake_run(provider, run_settings, run_dir, *, budget):
                 seen.append(provider.model)
                 run_dir.mkdir(parents=True)
-                if provider.model == "tencent/hy3":
+                if provider.model == PRODUCTION_MODEL_CHAIN[0].model:
                     return RunResult(0, run_dir, run_settings.output_path, "ready")
                 content = b"verified fallback\n"
                 (run_dir / "final.md").write_bytes(content)
@@ -384,8 +387,8 @@ class DailyBriefingFallbackTests(unittest.TestCase):
                 result = run_fallback_chain(settings, root / "run", max_tokens=20_000)
             log = json.loads((root / "run/fallback-log.json").read_text(encoding="utf-8"))
 
-        self.assertEqual(seen, ["tencent/hy3", "deepseek/deepseek-v4-flash-0731"])
-        self.assertEqual(result.selected_model, "deepseek/deepseek-v4-flash-0731")
+        self.assertEqual(seen, [candidate.model for candidate in PRODUCTION_MODEL_CHAIN[:2]])
+        self.assertEqual(result.selected_model, PRODUCTION_MODEL_CHAIN[1].model)
         self.assertEqual(
             log["attempts"][0]["failure_reason"],
             "ready result failed final artifact integrity checks",

@@ -90,14 +90,16 @@ def _parse_json_object(text: str, provider: str) -> dict[str, Any]:
     return value
 
 
-#: OpenRouter models whose backends cannot compile ``uniqueItems`` into a
-#: sampling grammar. ``tencent/hy3`` is served by DeepInfra and AtlasCloud, both
-#: of which answer a schema carrying the keyword with
-#: ``Grammar error: Unimplemented keys: ["uniqueItems"]`` instead of a
-#: completion. Models are listed individually rather than stripped globally:
+#: OpenRouter models whose backends reject ``uniqueItems`` in a structured-output
+#: schema. Both hosts of ``meta/muse-ember`` (Meta and Google) answer a schema
+#: carrying the keyword with HTTP 400, "JSON schema keyword `uniqueItems` is not
+#: supported for structured outputs", instead of a completion. The retired
+#: ``tencent/hy3`` hosts did the same with
+#: ``Grammar error: Unimplemented keys: ["uniqueItems"]``.
+#: Models are listed individually rather than stripped globally:
 #: dropping the keyword measurably degrades output, so it stays in the schema
 #: for every model that can compile it.
-_UNIQUE_ITEMS_INCOMPATIBLE_MODELS = frozenset({"tencent/hy3"})
+_UNIQUE_ITEMS_INCOMPATIBLE_MODELS = frozenset({"meta/muse-ember"})
 
 
 def _strip_schema(value: Any, drop: Callable[[dict[str, Any]], frozenset[str]]) -> Any:
@@ -716,7 +718,7 @@ class OpenRouterProvider(ModelProvider):
         self,
         model: str,
         *,
-        temperature: float = 0,
+        temperature: float | None = 0,
         reasoning_enabled: bool | None = True,
         reasoning_effort: str | None = None,
         max_tokens: int | None = None,
@@ -724,6 +726,8 @@ class OpenRouterProvider(ModelProvider):
         if reasoning_effort is not None and reasoning_enabled is False:
             raise ValueError("reasoning effort cannot be combined with disabled reasoning")
         self.model = model
+        # None omits the parameter. Requests set require_parameters, so a model
+        # whose endpoints accept no temperature has no route when one is sent.
         self.temperature = temperature
         self.reasoning_enabled = True if reasoning_effort is not None else reasoning_enabled
         self.reasoning_effort = reasoning_effort
@@ -755,7 +759,6 @@ class OpenRouterProvider(ModelProvider):
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "user", "content": request.prompt}],
-            "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "response_format": {
                 "type": "json_schema",
@@ -767,6 +770,8 @@ class OpenRouterProvider(ModelProvider):
             },
             "provider": {"require_parameters": True},
         }
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
         if self.reasoning_effort is not None:
             payload["reasoning"] = {"effort": self.reasoning_effort}
         elif self.reasoning_enabled is not None:
@@ -1239,7 +1244,7 @@ def provider_for(
     name: str,
     model: str,
     *,
-    temperature: float = 0,
+    temperature: float | None = 0,
     reasoning_enabled: bool | None = True,
     reasoning_effort: str | None = None,
     max_tokens: int | None = None,
@@ -1257,6 +1262,8 @@ def provider_for(
             max_tokens=max_tokens,
         )
     if name == "openai-compatible":
+        if temperature is None:
+            raise ValueError("the openai-compatible provider needs a temperature")
         return OpenAICompatibleProvider(
             model,
             endpoint=endpoint,

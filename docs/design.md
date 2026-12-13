@@ -323,11 +323,18 @@ These are sequential roles. Code controls each transition.
 
 The daily chain tries these models until one result is `ready`:
 
-| Model | Completion-token ceiling |
-|---|---:|
-| `tencent/hy3` | 100,000 |
-| `deepseek/deepseek-v4-flash-0731` | 100,000 |
-| `google/gemini-3.7-flash` | 65,536 |
+| Model | Temperature | Reasoning effort | Completion-token ceiling |
+|---|---:|---|---:|
+| `anthropic/claude-haiku-5.5` | not sent | high | 100,000 |
+| `deepseek/deepseek-v4.1-flash-1017` | 0.2 | high | 100,000 |
+| `meta/muse-ember` | 0.2 | high | 100,000 |
+| `z-ai/glm-5.3` | 0.2 | high | 100,000 |
+| `google/gemini-3.7-flash` | 0.2 | not set | 65,536 |
+
+Gemini 3.7 Flash advertises a maximum completion length of 65,536 tokens, so its ceiling is lower.
+`tencent/hy4` was tested on 2026-12-13 and rejected because it ran to its output ceiling on the selection call.
+No OpenRouter endpoint for Claude Haiku 5.5 accepts a temperature.
+Requests set `require_parameters`, so a request that sends one finds no route; the provider omits the parameter for that model.
 
 Failed candidates remain in separate run directories.
 `fallback-log.json` records `quarantined` for completed non-ready candidates and `failed` when no candidate completed.
