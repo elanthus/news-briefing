@@ -44,6 +44,15 @@ class TemperatureUnsupportedTests(unittest.TestCase):
         # One run-wide pin cannot describe a run that sends a temperature to one model and none to another.
         self.assertFalse(temperature_check([("openrouter", HAIKU), ("openrouter", "z-ai/glm-5.3")], 0.0)["ok"])
 
+    def test_providers_that_take_no_temperature_do_not_decide_the_pin(self) -> None:
+        cli = [("codex-cli", "gpt"), ("claude-code-cli", "sonnet")]
+        # With a model that is sent none, the pin is null.
+        self.assertTrue(temperature_check([("openrouter", HAIKU), *cli], None)["ok"])
+        self.assertFalse(temperature_check([("openrouter", HAIKU), *cli], 0.0)["ok"])
+        # With a model that is sent the run's temperature, or with no OpenRouter model, the pin is that value.
+        self.assertTrue(temperature_check([("openrouter", "z-ai/glm-5.3"), *cli], 0.0)["ok"])
+        self.assertTrue(temperature_check(cli, 0.0)["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()
