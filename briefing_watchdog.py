@@ -246,8 +246,7 @@ class Models:
     # PRODUCTION_MODEL_CHAIN, in fallback order.
     chain: tuple[str, ...]
     # Chat-completions models: the chain, whose producing model also writes
-    # the review repair. Each should appear
-    # in OpenRouter's public model list.
+    # the review repair. Each should appear in OpenRouter's public model list.
     listed: tuple[str, ...]
     # Decisions API judges. OpenRouter's public model list does not carry
     # them, so only an expiration date it shows for one is reported.
