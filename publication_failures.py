@@ -61,7 +61,12 @@ def parse_generation_failures(raw: object) -> tuple[GenerationFailure, ...]:
 
 
 def summarize_failed_chain(raw: object) -> tuple[GenerationFailure, ...]:
-    """Project a fully exhausted fallback log, using only structured originating records."""
+    """Project the attempts of a failed fallback log, using only structured originating records.
+
+    The attempts may be a non-empty prefix of the chain: the shared spending
+    allowance can stop the chain before every model has run. Row ``i`` must
+    name ``model_chain[i]``, so the list names the models that were tried.
+    """
     if not isinstance(raw, dict) or raw.get("status") != "failed" or raw.get("schema_version") != 2:
         return ()
     chain, attempts = raw.get("model_chain"), raw.get("attempts")
@@ -69,13 +74,13 @@ def summarize_failed_chain(raw: object) -> tuple[GenerationFailure, ...]:
         not isinstance(chain, list) or not chain or len(chain) > len(MODEL_LABELS)
         or any(not isinstance(model, str) or model not in MODEL_LABELS for model in chain)
         or len(set(chain)) != len(chain)
-        or not isinstance(attempts, list) or len(attempts) != len(chain)
+        or not isinstance(attempts, list) or not 1 <= len(attempts) <= len(chain)
         or raw.get("selected_model") is not None
         or raw.get("selected_run_dir") is not None
     ):
         return ()
     failures = []
-    for model, row in zip(chain, attempts, strict=True):
+    for model, row in zip(chain[:len(attempts)], attempts, strict=True):
         if (
             not isinstance(row, dict) or row.get("model") != model
             or row.get("status") not in ("failed", "quarantined")

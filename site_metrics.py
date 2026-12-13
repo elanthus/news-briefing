@@ -120,7 +120,8 @@ def metrics_row(
         fallback_used: bool | None = provenance.attempt_index > 1
         failed_attempts: int | None = provenance.attempt_index - 1
     elif generation_failures:
-        # A blocked day: every model in the chain failed.
+        # A blocked day: every model tried failed. The spending allowance can
+        # stop the chain before every model runs, so this counts attempts, not the chain.
         fallback_used, failed_attempts = generation_failures > 1, generation_failures
     else:
         fallback_used = failed_attempts = None

@@ -132,15 +132,17 @@ class SplitJudge(CitationJudge):
         return result
 
 
-def split_review(root, *, after_score=0.1, report_date=None, bloat_section=None):
+def split_review(root, *, after_score=0.1, report_date=None, bloat_section=None, provider_info=None,
+                 repairer=None):
     """Two confirmed targets: a citation removal in US Politics and a prose flag in AI Dev Tools."""
-    run, headline = make_run(root, grouping=True, report_date=report_date, bloat_section=bloat_section)
+    run, headline = make_run(root, grouping=True, report_date=report_date, bloat_section=bloat_section,
+                             provider_info=provider_info)
     topics = load_topics(run)[0]
     first = next(t for t in topics if t['headline'] == headline)
     second = next(t for t in topics if t['position'] == {'bucket': 'sections', 'section': 'AI Dev Tools',
                                                          'index': 0})
     judge = SplitJudge(headline, first['evidence'][0]['title'], second['headline'], after_score=after_score)
-    audit = daily_semantic_review(run, root / 'jev-review', judge=judge, repair_provider=PatchProvider())
+    audit = daily_semantic_review(run, root / 'jev-review', judge=judge, repair_provider=repairer or PatchProvider())
     return run, audit, first, second
 
 
@@ -675,3 +677,41 @@ class ProducingProviderTests(unittest.TestCase):
         self.assertEqual(len(delegate.requests), 1)
         self.assertEqual(next(t for t in audit['topics'] if t['changed'])['repair_status'], 'applied')
         self.assertEqual(repaired_manifest['provider']['model'], 'anthropic/claude-haiku-5.5')
+
+    def test_non_finite_temperature_is_rejected(self):
+        state = self._state(openrouter_info())
+        for value in (float('nan'), float('inf'), float('-inf')):
+            with self.subTest(temperature=value), self.assertRaises(ValueError):
+                producing_provider(replace(state, manifest={**state.manifest,
+                                                            'provider': openrouter_info(temperature=value)}))
+
+    def test_unusable_producer_fails_the_repair_and_keeps_the_paid_review(self):
+        """A run not written by an OpenRouter model still gets a verifiable audit with the original kept."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run, headline = make_run(root)  # the fake producer is not an OpenRouter model
+            with patch('agent_runner.providers.open_validated_url') as opened:
+                audit = daily_semantic_review(run, root / 'jev-review', judge=Judge(headline))
+            opened.assert_not_called()
+            report = json.loads((root / 'jev-review/report.json').read_text(encoding='utf-8'))
+            review_cost = sum(c.get('cost_usd') or 0 for c in report['calls'])
+            self.assertGreater(review_cost, 0)
+            self.assertAlmostEqual(audit['reported_cost_usd'], review_cost)
+            self.assertEqual(audit['unknown_cost_calls'], 0)
+            targets = [t for t in audit['topics'] if t['repair_status'] != 'unchanged']
+            self.assertTrue(targets)
+            self.assertEqual({t['repair_status'] for t in targets}, {'failed'})
+            loaded, selected = load_public_audit(run, root / 'jev-review')
+            self.assertEqual(loaded, audit)
+            self.assertEqual(selected, run)
+            (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
+            record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 9, 30))
+        self.assertEqual(record.disposition, 'ready')
+        self.assertIsNotNone(record.semantic_audit)
+        self.assertEqual((record.integrity['decision'], record.integrity['reasons']),
+                         ('original_retained', ['provider_failure']))
+        self.assertIsNone(record.integrity['repair_generation'])
+        costs = {row['phase']: row for row in record.integrity['costs']}
+        self.assertAlmostEqual(costs['initial_review']['reported_cost_usd'], review_cost)
+        self.assertEqual((costs['repair_generation']['reported_cost_usd'],
+                          costs['repair_generation']['unknown_cost_calls']), (0, 0))

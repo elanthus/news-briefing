@@ -192,6 +192,16 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(sent["temperature"], 0.2)
         self.assertEqual(omitted["provider"], {"require_parameters": True})
 
+    def test_openrouter_drops_temperature_for_models_that_accept_none(self):
+        haiku = OpenRouterProvider("anthropic/claude-haiku-5.5", temperature=0)
+        other = provider_for("openrouter", "z-ai/glm-5.3", temperature=0.2)
+
+        self.assertNotIn("temperature", sent_payload(haiku))
+        self.assertIsNone(haiku.info()["temperature"])
+        self.assertIsNone(provider_for("openrouter", "anthropic/claude-haiku-5.5", temperature=0.2).temperature)
+        self.assertEqual(sent_payload(other)["temperature"], 0.2)
+        self.assertEqual(other.info()["temperature"], 0.2)
+
     def test_openai_compatible_provider_requires_a_temperature(self):
         with self.assertRaisesRegex(ValueError, "needs a temperature"):
             provider_for("openai-compatible", "qwen3:32b", temperature=None)

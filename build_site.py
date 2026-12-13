@@ -1451,7 +1451,7 @@ def _generation_failure_notice(entry: BriefingEntry) -> str:
     return (
         '<section class="generation-failure">'
         '<h2>Briefing unavailable</h2>'
-        '<p>Every model in the fallback chain failed to produce a briefing that passed '
+        '<p>Every model tried in the fallback chain failed to produce a briefing that passed '
         'publication checks. No briefing was published for this run.</p>'
         f'<ul>{items}</ul>'
         '<p>A future retry may recover this briefing.</p></section>'

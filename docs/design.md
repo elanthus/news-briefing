@@ -334,7 +334,10 @@ The daily chain tries these models until one result is `ready`:
 Gemini 3.7 Flash advertises a maximum completion length of 65,536 tokens, so its ceiling is lower.
 `tencent/hy4` was tested on 2026-12-13 and rejected because it ran to its output ceiling on the selection call.
 No OpenRouter endpoint for Claude Haiku 5.5 accepts a temperature.
-Requests set `require_parameters`, so a request that sends one finds no route; the provider omits the parameter for that model.
+Requests set `require_parameters`, so a request that sends one finds no route.
+`TEMPERATURE_UNSUPPORTED_MODELS` in `agent_runner/providers.py` lists such models.
+The provider drops the temperature for them whatever the caller passed, so `run_briefing.py`, the daily chain, and the evaluator all send none.
+The run manifest and the evaluator's generation controls record the temperature as null.
 
 The five models share one generation allowance, USD 25 by default.
 Before each call, code reserves USD 60 per million tokens of the ceiling plus USD 20 per million input bytes.
@@ -342,11 +345,11 @@ That is about USD 8 for a 100,000-token ceiling on a typical corpus.
 A call that reports its cost releases the reservation and records the cost.
 A call that fails without a reported cost, such as a delisted model or a rejected request, keeps the whole reservation.
 About three such failures exhaust the default allowance.
-The chain then stops with `spending_allowance` before it reaches the remaining models, and the day publishes a status-only page.
+The chain then stops with `spending_allowance` before it reaches the remaining models, and the day publishes a status-only page that lists the models that ran.
 
 Failed candidates remain in separate run directories.
 `fallback-log.json` records `quarantined` for completed non-ready candidates and `failed` when no candidate completed.
-It retains typed failure details. If every model fails, publication produces a status-only page.
+It retains typed failure details. If every model tried fails, publication produces a status-only page.
 Only the selected successful child can supply briefing content.
 
 After a ready result, the daily stage runs Jev review, isolated confirmation, bounded repair, and follow-up review.

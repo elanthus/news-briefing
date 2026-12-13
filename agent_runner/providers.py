@@ -101,6 +101,14 @@ def _parse_json_object(text: str, provider: str) -> dict[str, Any]:
 #: for every model that can compile it.
 _UNIQUE_ITEMS_INCOMPATIBLE_MODELS = frozenset({"meta/muse-ember"})
 
+#: OpenRouter models none of whose endpoints accept a temperature. Requests set
+#: ``require_parameters``, so a request that sends one finds no route: on
+#: 2026-12-13 ``anthropic/claude-haiku-5.5`` answered HTTP 404 "No endpoints
+#: found that can handle the requested parameters" with a temperature and
+#: succeeded without one. The provider drops the temperature for these models
+#: whatever the caller passed, and records null as the value sent.
+TEMPERATURE_UNSUPPORTED_MODELS = frozenset({"anthropic/claude-haiku-5.5"})
+
 
 def _strip_schema(value: Any, drop: Callable[[dict[str, Any]], frozenset[str]]) -> Any:
     """Return a copy of a JSON Schema without the keywords ``drop`` names for each node.
@@ -728,7 +736,7 @@ class OpenRouterProvider(ModelProvider):
         self.model = model
         # None omits the parameter. Requests set require_parameters, so a model
         # whose endpoints accept no temperature has no route when one is sent.
-        self.temperature = temperature
+        self.temperature = None if model in TEMPERATURE_UNSUPPORTED_MODELS else temperature
         self.reasoning_enabled = True if reasoning_effort is not None else reasoning_enabled
         self.reasoning_effort = reasoning_effort
         self.max_tokens = 100_000 if max_tokens is None else max_tokens

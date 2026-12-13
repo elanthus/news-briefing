@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runner.hashing import sha256_file
+from agent_runner.providers import TEMPERATURE_UNSUPPORTED_MODELS
 
 from evaluator.adapters import Adapter, production_adapter_for
 from evaluator.checkpoint import _load_resume_manifest, _validate_resume_identity
@@ -103,10 +104,14 @@ def _protocol_checks(
                    f"providers {sorted(providers)} versus protocol models {expected_models}")
     controls = protocol.get("controls")
     if isinstance(controls, dict):
+        requested = 0.0 if temperature is None else float(temperature)
+        # A model that accepts no temperature is sent none, whatever the run requests.
+        sent = {None if provider == "openrouter" and model in TEMPERATURE_UNSUPPORTED_MODELS else requested
+                for provider, model in providers} or {requested}
         expectations: dict[str, Any] = {
             "trials_per_case": trials,
             "timeout_seconds": timeout,
-            "temperature": 0.0 if temperature is None else float(temperature),
+            "temperature": sent.pop() if len(sent) == 1 else sorted(sent, key=repr),
             "reasoning": reasoning,
             "run_kind": run_kind,
             "execution_seed": execution_seed,

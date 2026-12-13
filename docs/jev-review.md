@@ -91,7 +91,9 @@ The verifier rejects a changed headline when sources are unchanged.
 Repair models receive no URLs or opaque citation handles.
 
 The repair model is the one recorded in the selected run's manifest, with the same temperature and reasoning settings.
-If the manifest does not name an OpenRouter model, the daily checks stop with an error before any repair call, and the original report remains.
+If the manifest does not name a usable OpenRouter model, no repair request is sent.
+The round is recorded as a failed repair with reason `provider_failure` and a repair cost of zero.
+The audit keeps the review costs, every target stays unrepaired, the original report remains, and no repair model is named.
 Each repair call permits at most 10,000 output tokens and 180 seconds.
 The round makes at most two calls through the existing provider adapter.
 A prose-only round requires one call because code preserves the selection.
