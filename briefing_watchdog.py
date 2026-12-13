@@ -228,7 +228,7 @@ MAX_LISTED_DAYS = 14
 # an id is safe to place in an issue title or body.
 MODEL_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}/[a-z0-9][a-z0-9._:-]{0,127}")
 CONFIGURED_IN = (
-    "PRODUCTION_MODEL_CHAIN in run_daily_briefing.py, REPAIR_MODEL in agent_runner/semantic_repairs.py, "
+    "PRODUCTION_MODEL_CHAIN in run_daily_briefing.py, "
     "and JEV_MODEL and DECIDER_MODEL in agent_runner/decisions.py"
 )
 
@@ -245,7 +245,8 @@ class Models:
 
     # PRODUCTION_MODEL_CHAIN, in fallback order.
     chain: tuple[str, ...]
-    # Chat-completions models: the chain and REPAIR_MODEL. Each should appear
+    # Chat-completions models: the chain, whose producing model also writes
+    # the review repair. Each should appear
     # in OpenRouter's public model list.
     listed: tuple[str, ...]
     # Decisions API judges. OpenRouter's public model list does not carry
@@ -377,7 +378,8 @@ def repair_alerts(rows: Sequence[Mapping[str, Any]]) -> list[IssueRequest]:
         f"{_listed_days(streak, lambda row: 'repair attempted; no candidate reached follow-up review')}\n\n"
         "The watchdog infers this from the metrics ledger: a repair cost was recorded and no follow-up "
         "review was. Dates that attempted no repair are skipped. A candidate that was reviewed and rejected "
-        "is not counted. Check REPAIR_MODEL in agent_runner/semantic_repairs.py and the day's audit.\n\n"
+        "is not counted. The repair is written by the model that produced the briefing, so check that "
+        "model on OpenRouter and read the day's audit.\n\n"
         "The watchdog opens this issue once. Closing it does not reopen it while the streak continues.\n",
     )]
 
@@ -476,11 +478,10 @@ def health_alerts(ledger: bytes, *, load_models: Callable[[], Models],
 def production_models() -> Models:
     """The configured models. Imported here, not at module load, so an import failure skips only these checks."""
     from agent_runner.decisions import DECIDER_MODEL, JEV_MODEL
-    from agent_runner.semantic_repairs import REPAIR_MODEL
     from run_daily_briefing import PRODUCTION_MODEL_CHAIN
 
     chain = tuple(candidate.model for candidate in PRODUCTION_MODEL_CHAIN)
-    return Models(chain, tuple(dict.fromkeys((*chain, REPAIR_MODEL))), (JEV_MODEL, DECIDER_MODEL))
+    return Models(chain, chain, (JEV_MODEL, DECIDER_MODEL))
 
 
 # I/O. Everything below talks to GitHub or Pages; tests replace it with fakes.

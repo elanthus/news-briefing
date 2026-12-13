@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -34,7 +35,8 @@ from publication_schema import parse_integrity, parse_semantic_audit
 _position = StoryPosition.from_payload
 
 MAX_REPAIR_TOPICS = 4
-REPAIR_MODEL = "tencent/hy3"
+# Output ceiling for one repair call. Reasoning tokens count against it.
+REPAIR_MAX_TOKENS = 10_000
 # Version 3 adds per-slot acceptance and code-owned headlines; versions 1 and 2 stay readable.
 AUDIT_SCHEMA_VERSION = 3
 REPAIR_POLICY = (
@@ -226,12 +228,12 @@ class RepairProvider:
     """Models return patches; code preserves every other selection and prose slot."""
 
     name = "openrouter"
-    model = REPAIR_MODEL
 
     def __init__(self, original: Path | VerifiedRun, destination: Path, targets: set[StoryPosition],
                  grouping: set[StoryPosition],
                  delegate: ModelProvider, removed: dict[StoryPosition, set[int]] | None = None) -> None:
         source = _verified(original)
+        self.model = delegate.model
         self.original = source.root
         self.destination = destination
         self.targets = targets
@@ -327,6 +329,9 @@ class RepairProvider:
         except (ValueError, OSError, ProviderError, KeyError, TypeError, RecursionError, OverflowError) as exc:
             call.update(status="failed_billing_unknown", failure_reason=(
                 "provider_failure" if isinstance(exc, ProviderError) else "invalid_candidate"))
+            if isinstance(self.delegate, UnavailableProducer):
+                # Nothing was sent, so the cost is known to be zero.
+                call.update(status="not_sent", cost_usd=0)
             write_json_atomic(self.destination / "repair-calls.json", self.calls)
             raise
         call.update(answer.record(), status="complete", validated=False)
@@ -524,6 +529,54 @@ def public_audit(report: dict[str, Any]) -> dict[str, Any]:
             "citation_threshold": report["citation_threshold"]}
 
 
+def producing_provider(state: VerifiedRun) -> ModelProvider:
+    """Return the model that wrote the briefing, bounded for one repair call.
+
+    The repair reuses the producing model and its sampling settings from the
+    verified run manifest. A fixed repair model can leave the provider while
+    another model still writes the briefing, and then every repair fails.
+    """
+    info = state.manifest.get("provider")
+    if not isinstance(info, dict) or info.get("provider") != "openrouter":
+        raise ValueError("semantic repair needs the OpenRouter model that produced the run")
+    model, temperature = info.get("model"), info.get("temperature", ...)
+    enabled, effort = info.get("reasoning_enabled", ...), info.get("reasoning_effort", ...)
+    if (not isinstance(model, str) or not model
+            or not (temperature is None or (type(temperature) in (int, float) and math.isfinite(temperature)))
+            or not (enabled is None or type(enabled) is bool)
+            or not (effort is None or isinstance(effort, str))):
+        raise ValueError("semantic repair found a malformed producing provider in the run manifest")
+    # The provider constructor rejects an effort combined with disabled reasoning.
+    return provider_for("openrouter", model, temperature=temperature, reasoning_enabled=enabled,
+                        reasoning_effort=effort, max_tokens=REPAIR_MAX_TOKENS)
+
+
+class UnavailableProducer:
+    """Stands in when the run's producing model cannot write a repair.
+
+    Its call fails as a provider failure before any request leaves the process,
+    so the round ends through the normal failed-repair path with a known zero
+    cost. ``info()`` names no model, so no repair model is published.
+    """
+
+    name = "none"
+    model = ""
+
+    def info(self) -> dict[str, Any]:
+        return {"provider": "none", "model": None, "max_tokens": REPAIR_MAX_TOKENS,
+                "tool_policy": "No model is called."}
+
+    def generate(self, request: GenerationRequest) -> ModelResponse:
+        raise ProviderError("the producing model cannot write a repair", transient=False)
+
+
+def _repair_delegate(state: VerifiedRun) -> ModelProvider:
+    try:
+        return producing_provider(state)
+    except ValueError:
+        return UnavailableProducer()
+
+
 def daily_semantic_review(run: Path, destination: Path, *, judge: Any = None, confirmer: Any = None,
                           repair_provider: ModelProvider | None = None) -> dict[str, Any]:
     """Apply each repaired slot that clears follow-up; retain originals for re-flagged or failed slots."""
@@ -547,8 +600,8 @@ def daily_semantic_review(run: Path, destination: Path, *, judge: Any = None, co
     elif targets and original_state is not None:
         repair_root = destination / "repair"
         repair_root.mkdir()
-        provider = RepairProvider(original_state, repair_root, targets, grouping, repair_provider or provider_for(
-            "openrouter", REPAIR_MODEL, temperature=0.2, reasoning_effort="high", max_tokens=10000), removed=removed)
+        provider = RepairProvider(original_state, repair_root, targets, grouping,
+                                  repair_provider or _repair_delegate(original_state), removed=removed)
         try:
             policy = repair_root / "policy.txt"
             policy.write_text(REPAIR_POLICY)

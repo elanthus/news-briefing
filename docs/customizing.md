@@ -140,4 +140,5 @@ Selection, prose, corrections, and daily fallback models share 30 minutes and a 
 Daily backfills share that allowance across dates.
 Use `--generation-seconds` and `--generation-usd` to change these limits.
 Missing billing data retains a conservative reservation. Ambiguous completion stops further generation calls.
+About three calls that fail without billing data exhaust the default allowance, so later models in the daily chain do not run.
 These controls cannot guarantee a strict billing cap. See [design notes](design.md#the-code-owned-runner).

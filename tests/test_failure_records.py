@@ -155,4 +155,6 @@ class FailureRecordTests(unittest.TestCase):
             path = root / "fallback-log.json"
             chain = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(parse_failure(chain["failure"]).code, "chain_incomplete")
-            self.assertEqual(summarize_failed_chain(chain), ())
+            # The chain stopped early; the public list names the models that ran.
+            self.assertEqual([failure.model for failure in summarize_failed_chain(chain)],
+                             [candidate.model for candidate in PRODUCTION_MODEL_CHAIN[:2]])

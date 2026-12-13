@@ -26,14 +26,20 @@ from agent_runner.semantic_repairs import daily_semantic_review
 @dataclass(frozen=True)
 class ModelCandidate:
     model: str
-    temperature: float
+    temperature: float | None
     reasoning_effort: str | None
     max_tokens_cap: int
 
 
+# The chain shares one generation allowance (USD 25 by default). A call that fails
+# without a reported cost keeps its full reservation, so about three such failures
+# exhaust the allowance and later positions are refused with spending_allowance.
 PRODUCTION_MODEL_CHAIN = (
-    ModelCandidate("tencent/hy3", 0.2, "high", 100_000),
-    ModelCandidate("deepseek/deepseek-v4-flash-0731", 0.2, "high", 100_000),
+    # No OpenRouter endpoint for Claude Haiku 5.5 accepts a temperature, so none is sent.
+    ModelCandidate("anthropic/claude-haiku-5.5", None, "high", 100_000),
+    ModelCandidate("deepseek/deepseek-v4.1-flash-1017", 0.2, "high", 100_000),
+    ModelCandidate("meta/muse-ember", 0.2, "high", 100_000),
+    ModelCandidate("z-ai/glm-5.3", 0.2, "high", 100_000),
     # Gemini 3.7 Flash advertises a maximum completion length of 65,536 tokens.
     ModelCandidate("google/gemini-3.7-flash", 0.2, None, 65_536),
 )

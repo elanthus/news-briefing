@@ -77,8 +77,9 @@ Both models' judgments can be wrong. See [Jev checks and repairs](docs/jev-revie
 fetch_news.py          →  corpus.json (schema v7, validated on write)
 agent_runner/          →  project → select → validate/repair/correct → freeze
                           → write prose → validate/repair/correct → disposition gate
-run_daily_briefing.py  →  HY3 → DeepSeek V4 Flash → Gemini 3.7 Flash until one is ready,
-                          then Jev review → confirm → bounded repair → follow-up review
+run_daily_briefing.py  →  Claude Haiku 5.5 → DeepSeek V4.1 Flash → Muse Ember → GLM 5.3
+                          → Gemini 3.7 Flash until one is ready, then Jev review → confirm
+                          → bounded repair by the producing model → follow-up review
 eval_briefing.py       →  independent deterministic Markdown checker
 prepare_publication.py / build_site.py  →  static site + per-run integrity report
 daily_publish.py       →  fetch or restore, generate, prepare publication

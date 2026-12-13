@@ -66,7 +66,7 @@ A dry run prints the issue titles the checks would open and opens none.
    A candidate that was reviewed again and rejected does not count as a failure. Dates that attempted no repair are skipped.
 3. **Model listing.** The watchdog fetches OpenRouter's public model list from `https://openrouter.ai/api/v1/models`.
    It sends no credentials, follows no redirect, waits at most 20 seconds, and reads at most 8,000,000 bytes.
-   It opens `Model {id} is no longer listed on OpenRouter` for a chain model or `REPAIR_MODEL` that the list does not include.
+   It opens `Model {id} is no longer listed on OpenRouter` for a chain model that the list does not include.
    It opens `Model {id} expires on OpenRouter on {date}` for any model the briefing uses, including `JEV_MODEL` and `DECIDER_MODEL`, when the list gives that model an expiration date.
 
 These checks have limits:
@@ -183,7 +183,8 @@ The integrity ledger separately identifies superseded generation actions without
 The provenance repair total includes repairs across the original generation run.
 
 `rejected`, `blocked`, and `no_result` entries contain status information only.
-An exhausted fallback chain produces fixed public explanations for each model failure.
+A failed fallback chain produces a fixed public explanation for each model it tried.
+The spending allowance can stop the chain early, so the list can name fewer models than the chain holds.
 [`publication_failures.py`](../publication_failures.py) allowlists model identifiers and reason codes.
 Raw exceptions, rejected prose, and story details stay private.
 
@@ -346,7 +347,7 @@ Chain position, correction counts, and the prompt hash stay in the report.
 ## Daily semantic repair and audit
 
 The daily stage reviews the ready generation and confirms flags in isolation.
-Confirmed included citation, grouping, or prose findings can trigger one bounded HY3 repair round.
+Confirmed included citation, grouping, or prose findings can trigger one bounded repair round by the model that produced the briefing.
 Follow-up must have complete coverage and known costs before any slot can apply.
 Each applied slot must clear all checks involving its position, using the appropriate threshold.
 A two-slot check can block both positions. Unrelated findings remain visible without blocking a cleared slot.
@@ -369,7 +370,9 @@ Proposed changes remain distinct from published changes. Missing scores are neve
 
 Generation provenance describes the original selected fallback run.
 `integrity.repair_generation` separately identifies the repair provider, model, and prompt hash.
-Jev judges evidence; HY3 writes repairs.
+Jev judges evidence; the producing model writes repairs.
+The reader page names a repair model that differs from the generation model only when the decision is `repaired_applied` or `partial_applied`.
+A repair that failed or was rejected changed nothing a reader sees, so the page does not credit it.
 Initial review, repair generation, and follow-up have separate costs that reconcile with the semantic audit.
 
 The `generation` phase adds all per-attempt cost shares for that date, including failed and quarantined attempts.
@@ -400,7 +403,7 @@ Recorded legacy provenance remains as recorded; code does not infer missing orig
 | `findings` | Validated detail for `review_required` entries, with optional context from the selected hash-bound structured artifact. |
 | `degraded_sources` | Fetch errors, empty outcomes, undated drops, and quiet sources from categories exceeding the quiet threshold. |
 | `repair_actions` | Final-attempt deterministic repairs, only with a public artifact. |
-| `generation_failures` | Allowlisted model identities and fixed reasons for an exhausted fallback chain. |
+| `generation_failures` | Allowlisted model identities and fixed reasons for each model a failed fallback chain tried. |
 | `advisory_findings` | The four reader-relevant nonblocking checks listed above, for ready and review-required entries. |
 | `provenance` | Original generation identity and counters, or null. Requires a public artifact. |
 | `semantic_audit` | Validated generated prose, review scores, confirmations, repair outcomes, coverage, and costs; otherwise null. No frozen excerpts or prompts. |
