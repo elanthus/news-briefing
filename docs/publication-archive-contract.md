@@ -47,6 +47,51 @@ It also opens an issue for the previous Eastern date when that date has no row, 
 It opens at most one open issue per date.
 A manual run of the watchdog defaults to a dry run that prints the decision and changes nothing.
 
+#### Model and repair health
+
+From 2026-12-11 to 2026-12-13 OpenRouter no longer served the first chain model.
+Each day fell back to the last chain model and each review repair failed, and nothing reported it.
+After it applies the missed-run decision, each watchdog check runs three more checks.
+They run afterwards so that a slow fetch cannot delay a dispatch.
+A check that fails is logged as a warning and asks for no issue; it does not change the missed-run outcome.
+A dry run prints the issue titles the checks would open and opens none.
+
+1. **Chain position failing.** The watchdog opens `Model chain position {p} failing since {date}` when position `p` of `PRODUCTION_MODEL_CHAIN` failed on three consecutive recorded dates.
+   The date is the first date of the current streak, so the title stays the same while the streak lasts.
+   A published row shows that position `p` failed when its `attempt_index` is greater than `p`.
+   A blocked row shows it when its `failed_attempts` is at least `p`.
+2. **Repairs failing.** The watchdog opens `Briefing repairs failing since {date}` when the three most recent dates that attempted a review repair all failed before follow-up review.
+   A repair was attempted when the row records a `repair_generation` cost; code records that cost exactly when it starts a repair.
+   A repair failed before follow-up review when the row also has no `followup_status`, no `followup_review` cost, and the decision `original_retained`.
+   A candidate that was reviewed again and rejected does not count as a failure. Dates that attempted no repair are skipped.
+3. **Model listing.** The watchdog fetches OpenRouter's public model list from `https://openrouter.ai/api/v1/models`.
+   It sends no credentials, follows no redirect, waits at most 20 seconds, and reads at most 8,000,000 bytes.
+   It opens `Model {id} is no longer listed on OpenRouter` for a chain model that the list does not include.
+   It opens `Model {id} expires on OpenRouter on {date}` for any model the briefing uses, including `JEV_MODEL` and `DECIDER_MODEL`, when the list gives that model an expiration date.
+
+These checks have limits:
+
+- The ledger does not name the model that failed or the reason. The watchdog infers both from positions and counts.
+- A date with no ledger row neither extends nor breaks a streak.
+- A row whose `attempt_count` differs from the current chain's length, or a blocked row with more failures than the chain has positions, belongs to another chain. It ends the look-back. A chain edit that keeps the same length is not detected.
+- A blocked row with no recorded failures is not a failure of any position, so it ends a streak.
+- When the spending allowance stops the chain early, a blocked row records only the models that ran. Positions after them did not fail that day, so their streaks end.
+- A position that did not run because an earlier one succeeded also ends that position's streak.
+- A repair that reached follow-up review and then failed during partial assembly is not counted as a failure.
+- The public model list does not include the Decisions API models `JEV_MODEL` and `DECIDER_MODEL`. Their absence is not reported. Only an expiration date the list shows for them is reported.
+- A truncated or partial list must not report models as no longer listed. The watchdog refuses the whole list unless all of these hold:
+  - The list is a single page with no next page.
+  - Its `total_count` equals its length.
+  - It holds at least 100 entries.
+  - Every entry has a string id that no other entry has, and an `expiration_date` that is null or a valid `YYYY-MM-DD` date.
+- Issue titles and bodies contain only this repository's model ids, chain positions, counts, and validated dates. Model ids must match `MODEL_ID` in `briefing_watchdog.py`. A ledger model id is named only when it is in the current chain.
+
+Each of these issues is opened at most once per title.
+The check reads every issue, open or closed, within the same 5,000-issue paging bound as the missed-date check.
+Closing the issue while the condition persists does not open a copy.
+A new chain or repair streak has a new start date, so it opens a new issue.
+If the watchdog cannot read every issue, it opens none of these issues.
+
 A historical single-day run does not regenerate other archive dates.
 The workflow captures one start timestamp.
 Today's corpus covers the exact preceding 24 hours and is fetched fresh.

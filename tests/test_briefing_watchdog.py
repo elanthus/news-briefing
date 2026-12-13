@@ -7,14 +7,18 @@ import json
 import re
 import unittest
 import urllib.error
-from collections.abc import Mapping
+import urllib.request
+import urllib.response
+from collections.abc import Callable, Mapping
 from contextlib import redirect_stdout
 from datetime import UTC, date, datetime, timedelta
 from email.message import Message
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import briefing_watchdog as watchdog
+import run_daily_briefing
 import site_metrics
 
 REPOSITORY = Path(__file__).resolve().parent.parent
@@ -389,6 +393,386 @@ class WatchdogWorkflowTests(unittest.TestCase):
         self.assertIn("workflow_dispatch:", DAILY_WORKFLOW)
         self.assertIn("          - single-day", DAILY_WORKFLOW)
         self.assertTrue((REPOSITORY / ".github/workflows" / watchdog.WORKFLOW_FILE).is_file())
+
+
+# Health checks. The chain is read from run_daily_briefing, so these tests hold
+# for any chain of three or more models.
+CHAIN = tuple(candidate.model for candidate in run_daily_briefing.PRODUCTION_MODEL_CHAIN)
+LAST = len(CHAIN)
+START = date(2026, 12, 11)
+
+
+def _day(offset: int) -> date:
+    return START + timedelta(days=offset)
+
+
+def _row(day: date, *, attempt: int | None = 1, count: int | None = None, blocked: int | None = None,
+         model: str | None = None, repair: str = "none") -> dict[str, Any]:
+    """A validated ledger row. ``repair`` is none, failed, rejected, or applied."""
+    row: dict[str, Any] = dict.fromkeys(site_metrics.ROW_FIELDS)
+    row.update(date=day.isoformat(), disposition="ready", findings_count=0, advisory_findings=0)
+    if blocked is not None:
+        row.update(disposition="blocked", failed_attempts=blocked or None,
+                   fallback_used=(blocked > 1) if blocked else None)
+        return site_metrics.parse_row(row)
+    assert attempt is not None
+    row.update(attempt_index=attempt, attempt_count=count or LAST, failed_attempts=attempt - 1,
+               fallback_used=attempt > 1, provider="openrouter",
+               model=model or (CHAIN[attempt - 1] if attempt <= LAST else "other/model"),
+               review_status="complete", review_complete=True, flags_raised=2, flags_confirmed=1,
+               repair_decision="original_retained")
+    costs = {"initial_review": 0.03, "repair_generation": None, "followup_review": None}
+    if repair == "failed":
+        costs["repair_generation"] = 0
+    elif repair in ("rejected", "applied"):
+        costs.update(repair_generation=0.002, followup_review=0.03)
+        row["followup_status"] = "complete"
+        if repair == "applied":
+            row["repair_decision"] = "repaired_applied"
+    else:
+        assert repair == "none"
+    row["phase_costs_usd"] = costs
+    return site_metrics.parse_row(row)
+
+
+def _ledger(rows: list[dict[str, Any]]) -> bytes:
+    return json.dumps(site_metrics.ledger_payload(rows)).encode()
+
+
+class ChainAlertTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.assertGreaterEqual(LAST, 3, "the mixed-position tests need a third chain position")
+
+    def _titles(self, rows: list[dict[str, Any]]) -> list[str]:
+        return [alert.title for alert in watchdog.chain_alerts(rows, CHAIN)]
+
+    def test_two_failed_dates_do_not_alert_and_three_do(self) -> None:
+        healthy = _row(_day(-1))
+        two = [healthy, _row(_day(0), attempt=2), _row(_day(1), attempt=2)]
+        self.assertEqual(self._titles(two), [])
+        three = [*two, _row(_day(2), attempt=2)]
+        self.assertEqual(self._titles(three), [f"Model chain position 1 failing since {_day(0)}"])
+
+    def test_the_title_keeps_the_first_date_while_the_streak_grows(self) -> None:
+        rows = [_row(_day(n), attempt=2) for n in range(3)]
+        first = self._titles(rows)
+        rows += [_row(_day(n), attempt=2) for n in range(3, 6)]
+        self.assertEqual(self._titles(rows), first)
+        self.assertEqual(first, [f"Model chain position 1 failing since {_day(0)}"])
+
+    def test_a_success_ends_the_streak_and_a_new_streak_has_a_new_start(self) -> None:
+        rows = [_row(_day(0), attempt=2), _row(_day(1), attempt=2), _row(_day(2)),
+                *(_row(_day(n), attempt=2) for n in range(3, 6))]
+        self.assertEqual(self._titles(rows), [f"Model chain position 1 failing since {_day(3)}"])
+
+    def test_a_date_with_no_row_neither_extends_nor_breaks_a_streak(self) -> None:
+        rows = [_row(_day(0), attempt=2), _row(_day(2), attempt=2)]
+        self.assertEqual(self._titles(rows), [])
+        rows.append(_row(_day(3), attempt=2))
+        self.assertEqual(self._titles(rows), [f"Model chain position 1 failing since {_day(0)}"])
+
+    def test_a_row_for_another_chain_length_ends_the_look_back(self) -> None:
+        other = _row(_day(0), attempt=2, count=LAST + 1, model=CHAIN[1])
+        rows = [other, _row(_day(1), attempt=2), _row(_day(2), attempt=2)]
+        self.assertEqual(self._titles(rows), [])
+        rows.append(_row(_day(3), attempt=2))
+        self.assertEqual(self._titles(rows), [f"Model chain position 1 failing since {_day(1)}"])
+        longer_blocked = _row(_day(0), blocked=LAST + 1)
+        self.assertEqual(watchdog.chain_streak([longer_blocked], 1, LAST), [])
+
+    def test_a_blocked_date_counts_for_the_positions_its_failures_reach(self) -> None:
+        rows = [_row(_day(0), attempt=3), _row(_day(1), blocked=LAST), _row(_day(2), attempt=3)]
+        self.assertEqual(self._titles(rows), [f"Model chain position {p} failing since {_day(0)}" for p in (1, 2)])
+        # The spending allowance stopped this blocked date after the first model.
+        rows[1] = _row(_day(1), blocked=1)
+        self.assertEqual(self._titles(rows), [f"Model chain position 1 failing since {_day(0)}"])
+
+    def test_a_blocked_date_with_no_recorded_failures_is_not_a_failure(self) -> None:
+        rows = [_row(_day(0), attempt=2), _row(_day(1), blocked=0), _row(_day(2), attempt=2)]
+        self.assertEqual(self._titles(rows), [])
+
+    def test_positions_one_and_two_failing_open_two_issues(self) -> None:
+        rows = [_row(_day(n), attempt=3) for n in range(3)]
+        alerts = watchdog.chain_alerts(rows, CHAIN)
+        self.assertEqual([alert.title for alert in alerts],
+                         [f"Model chain position {p} failing since {_day(0)}" for p in (1, 2)])
+        self.assertIn(f"The model now at that position in PRODUCTION_MODEL_CHAIN is {CHAIN[1]}.", alerts[1].body)
+        self.assertIn(f"- {_day(2)}: published by {CHAIN[2]} at chain position 3", alerts[1].body)
+
+    def test_the_body_names_only_chain_models_and_blocked_dates(self) -> None:
+        rows = [_row(_day(0), attempt=2, model="someone@example/model"), _row(_day(1), blocked=LAST),
+                _row(_day(2), attempt=2)]
+        body = watchdog.chain_alerts(rows, CHAIN)[0].body
+        self.assertIn(f"- {_day(0)}: published by a model not in the current chain at chain position 2", body)
+        self.assertIn(f"- {_day(1)}: blocked after {LAST} chain models failed", body)
+        self.assertNotIn("@", body)
+
+    def test_a_long_streak_lists_only_the_recent_dates(self) -> None:
+        rows = [_row(_day(n), attempt=2) for n in range(watchdog.MAX_LISTED_DAYS + 2)]
+        body = watchdog.chain_alerts(rows, CHAIN)[0].body
+        self.assertIn("- 2 earlier dates not listed", body)
+        self.assertNotIn(f"- {_day(1)}:", body)
+
+    def test_refuses_a_chain_model_outside_the_id_pattern(self) -> None:
+        with self.assertRaises(ValueError):
+            watchdog.chain_alerts([], (*CHAIN[:-1], "@someone/model"))
+
+    def test_a_patched_chain_changes_which_rows_count(self) -> None:
+        rows = [_row(_day(n), attempt=2) for n in range(3)]
+        self.assertEqual(watchdog.chain_alerts(rows, (*CHAIN, "extra/model")), [])
+
+
+class RepairAlertTests(unittest.TestCase):
+    def _titles(self, rows: list[dict[str, Any]]) -> list[str]:
+        return [alert.title for alert in watchdog.repair_alerts(rows)]
+
+    def test_outcome_of_each_kind_of_day(self) -> None:
+        self.assertIsNone(watchdog.repair_outcome(_row(START)))
+        self.assertTrue(watchdog.repair_outcome(_row(START, repair="failed")))
+        self.assertFalse(watchdog.repair_outcome(_row(START, repair="rejected")))
+        self.assertFalse(watchdog.repair_outcome(_row(START, repair="applied")))
+        self.assertIsNone(watchdog.repair_outcome(_row(START, blocked=LAST)))
+
+    def test_two_failed_repairs_do_not_alert_and_three_do(self) -> None:
+        rows = [_row(_day(-1), repair="applied"), _row(_day(0), repair="failed"), _row(_day(1), repair="failed")]
+        self.assertEqual(self._titles(rows), [])
+        rows.append(_row(_day(2), repair="failed"))
+        self.assertEqual(self._titles(rows), [f"Briefing repairs failing since {_day(0)}"])
+
+    def test_dates_without_a_repair_attempt_are_skipped(self) -> None:
+        # The December 2026 pattern: a day with nothing to repair between failed repairs.
+        rows = [_row(_day(0), repair="failed"), _row(_day(1)), _row(_day(2), repair="failed"),
+                _row(_day(3), blocked=LAST), _row(_day(4), repair="failed")]
+        self.assertEqual(self._titles(rows), [f"Briefing repairs failing since {_day(0)}"])
+
+    def test_a_reviewed_and_rejected_candidate_ends_the_streak(self) -> None:
+        rows = [_row(_day(0), repair="failed"), _row(_day(1), repair="rejected"),
+                _row(_day(2), repair="failed"), _row(_day(3), repair="failed")]
+        self.assertEqual(self._titles(rows), [])
+
+    def test_the_body_lists_each_failed_date(self) -> None:
+        rows = [_row(_day(n), repair="failed") for n in range(3)]
+        body = watchdog.repair_alerts(rows)[0].body
+        for n in range(3):
+            self.assertIn(f"- {_day(n)}: repair attempted; no candidate reached follow-up review", body)
+
+
+def _model_entry(model_id: str, expires: str | None = None) -> dict[str, object]:
+    return {"id": model_id, "name": "ignored", "expiration_date": expires}
+
+
+def _model_list(*entries: dict[str, object], filler: int = watchdog.MIN_LISTED_MODELS) -> dict[str, Any]:
+    data = [*entries, *(_model_entry(f"filler/model-{n}") for n in range(filler))]
+    return {"data": data, "total_count": len(data), "links": {"next": None}}
+
+
+def _raw(payload: object) -> bytes:
+    return json.dumps(payload).encode()
+
+
+MODELS = watchdog.Models(CHAIN, CHAIN, ("judge/one", "judge/two"))
+HEALTHY = [_model_entry(model) for model in (*CHAIN, *MODELS.judges)]
+
+
+class ModelListTests(unittest.TestCase):
+    def _titles(self, *entries: dict[str, object]) -> list[str]:
+        listing = watchdog.parse_model_list(_raw(_model_list(*entries)))
+        return [alert.title for alert in watchdog.listing_alerts(listing, MODELS)]
+
+    def test_a_healthy_list_asks_for_nothing(self) -> None:
+        self.assertEqual(self._titles(*HEALTHY), [])
+
+    def test_a_missing_chain_model_is_reported(self) -> None:
+        self.assertEqual(self._titles(*HEALTHY[1:]), [f"Model {CHAIN[0]} is no longer listed on OpenRouter"])
+
+    def test_a_missing_judge_is_not_reported(self) -> None:
+        # The public list does not carry the Decisions API judges.
+        self.assertEqual(self._titles(*HEALTHY[:LAST]), [])
+
+    def test_an_expiration_date_is_reported_for_chain_models_and_judges(self) -> None:
+        entries = [*HEALTHY]
+        entries[1] = _model_entry(CHAIN[1], "2026-12-31")
+        entries[LAST] = _model_entry(MODELS.judges[0], "2027-01-15")
+        self.assertEqual(self._titles(*entries), [f"Model {CHAIN[1]} expires on OpenRouter on 2026-12-31",
+                                                  f"Model {MODELS.judges[0]} expires on OpenRouter on 2027-01-15"])
+
+    def test_refuses_a_malformed_or_partial_list(self) -> None:
+        complete = _model_list(*HEALTHY)
+        malformed: list[object] = [
+            [], {"data": {}}, {**complete, "total_count": len(complete["data"]) + 1},
+            {**complete, "total_count": str(len(complete["data"]))},
+            {**complete, "links": {"next": "/api/v1/models?page=2"}}, {**complete, "links": {}},
+            {key: value for key, value in complete.items() if key != "links"},
+            _model_list(*HEALTHY, filler=watchdog.MIN_LISTED_MODELS - len(HEALTHY) - 1),
+            _model_list(*HEALTHY, {"name": "no id", "expiration_date": None}),
+            _model_list(*HEALTHY, {"id": "no/expiration-key"}),
+            _model_list(*HEALTHY, _model_entry(CHAIN[0])),
+            _model_list(*HEALTHY, _model_entry("x/y", "2026-12-31T00:00:00Z")),
+            _model_list(*HEALTHY, _model_entry("x/y", "2026-02-30")),
+            _model_list(*HEALTHY, {"id": "x/y", "expiration_date": 20261231}),
+        ]
+        for payload in malformed:
+            with self.subTest(payload=str(payload)[:80]), self.assertRaises(ValueError):
+                watchdog.parse_model_list(_raw(payload))
+        with self.assertRaises(ValueError):
+            watchdog.parse_model_list(_raw(complete)[:-10])
+
+    def test_configured_models_match_the_id_pattern(self) -> None:
+        models = watchdog.production_models()
+        self.assertEqual(models.chain, CHAIN)
+        self.assertEqual(set(models.listed) - set(CHAIN), set(models.listed[LAST:]))
+        self.assertEqual(len(models.judges), 2)
+        with self.assertRaises(ValueError):
+            watchdog.Models(CHAIN, CHAIN, ("Judge/Upper",))
+
+
+class FakeHttps(urllib.request.HTTPSHandler):
+    def __init__(self, status: int = 200, body: bytes = b"", headers: Mapping[str, str] | None = None) -> None:
+        super().__init__()
+        self.status, self.body, self.headers = status, body, dict(headers or {})
+        self.requests: list[urllib.request.Request] = []
+
+    def https_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
+        self.requests.append(req)
+        headers = Message()
+        for name, value in self.headers.items():
+            headers[name] = value
+        response = urllib.response.addinfourl(io.BytesIO(self.body), headers, req.full_url, self.status)
+        response.msg = "fake"  # type: ignore[attr-defined]
+        return response
+
+
+class FetchModelListTests(unittest.TestCase):
+    def test_fetches_the_fixed_url_without_credentials(self) -> None:
+        handler = FakeHttps(body=b"{}")
+        self.assertEqual(watchdog.fetch_model_list(handler), b"{}")
+        request = handler.requests[0]
+        self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/models")
+        # urllib adds Host itself; nothing else, such as Authorization or Cookie, is sent.
+        self.assertEqual({name.lower() for name, _ in request.header_items()}, {"accept", "host", "user-agent"})
+        self.assertEqual(request.get_header("User-agent"), watchdog.USER_AGENT)
+
+    def test_refuses_an_oversized_response(self) -> None:
+        with mock.patch.object(watchdog, "MAX_MODEL_LIST_BYTES", 10), self.assertRaises(ValueError):
+            watchdog.fetch_model_list(FakeHttps(body=b"x" * 11))
+
+    def test_does_not_follow_a_redirect(self) -> None:
+        handler = FakeHttps(status=302, headers={"Location": "https://example.com/models"})
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            watchdog.fetch_model_list(handler)
+        caught.exception.close()
+        self.assertEqual(len(handler.requests), 1)
+
+
+def _failing() -> bytes:
+    raise urllib.error.URLError("offline")
+
+
+class HealthAlertTests(unittest.TestCase):
+    STREAK = _ledger([_row(_day(n), attempt=2, repair="failed") for n in range(3)])
+
+    def _health(self, ledger: bytes, fetch: Callable[[], bytes],
+                load: Callable[[], watchdog.Models] = lambda: MODELS) -> tuple[list[str], str]:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            alerts = watchdog.health_alerts(ledger, load_models=load, fetch_models=fetch)
+        return [alert.title for alert in alerts], output.getvalue()
+
+    def test_runs_all_three_checks(self) -> None:
+        titles, _ = self._health(self.STREAK, lambda: _raw(_model_list(*HEALTHY[1:])))
+        self.assertEqual(titles, [f"Model chain position 1 failing since {_day(0)}",
+                                  f"Briefing repairs failing since {_day(0)}",
+                                  f"Model {CHAIN[0]} is no longer listed on OpenRouter"])
+
+    def test_a_failed_fetch_skips_only_the_model_list_check(self) -> None:
+        titles, output = self._health(self.STREAK, _failing)
+        self.assertEqual(len(titles), 2)
+        self.assertIn("::warning::Skipped the OpenRouter model list check after URLError", output)
+
+    def test_an_unreadable_ledger_skips_only_the_ledger_checks(self) -> None:
+        titles, output = self._health(b"{", lambda: _raw(_model_list(*HEALTHY[1:])))
+        self.assertEqual(titles, [f"Model {CHAIN[0]} is no longer listed on OpenRouter"])
+        self.assertIn("Skipped the generation streak check after JSONDecodeError", output)
+        self.assertIn("Skipped the repair streak check after JSONDecodeError", output)
+
+    def test_unloadable_models_skip_the_checks_that_need_them(self) -> None:
+        def broken() -> watchdog.Models:
+            raise ImportError("broken")
+        titles, output = self._health(self.STREAK, lambda: _raw(_model_list(*HEALTHY)), broken)
+        self.assertEqual(titles, [f"Briefing repairs failing since {_day(0)}"])
+        self.assertEqual(output.count("after ImportError"), 2)
+
+
+class OpenAlertTests(unittest.TestCase):
+    ALERT = watchdog.IssueRequest("Model chain position 1 failing since 2026-12-11", "Body.\n")
+
+    def _open(self, api: FakeApi, alerts: tuple[watchdog.IssueRequest, ...] = (ALERT,)) -> str:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            watchdog.open_alerts(alerts, api, run_url="https://github.com/o/r/actions/runs/1")
+        return output.getvalue()
+
+    def test_opens_a_new_issue_with_the_run_link(self) -> None:
+        api = FakeApi({"issues": [{"title": self.ALERT.title, "pull_request": {}}]})
+        self._open(api, (self.ALERT, self.ALERT))
+        self.assertEqual(api.posts, [("issues", {"title": self.ALERT.title,
+                                                 "body": "Body.\n\nWatchdog run: https://github.com/o/r/actions/runs/1\n"})])
+        self.assertEqual(api.gets[0][1]["state"], "all")
+
+    def test_an_open_or_closed_issue_with_the_title_suppresses_a_new_one(self) -> None:
+        for state in ("open", "closed"):
+            with self.subTest(state=state):
+                api = FakeApi({"issues": [{"title": self.ALERT.title, "state": state}]})
+                self._open(api)
+                self.assertEqual(api.posts, [])
+
+    def test_too_many_issues_to_check_opens_nothing_and_does_not_raise(self) -> None:
+        api = FakeApi({"issues": [{"title": "Unrelated"}] * watchdog.ISSUE_PAGE_SIZE})
+        output = self._open(api)
+        self.assertEqual(api.posts, [])
+        self.assertIn("::warning::Could not open health issues after ValueError", output)
+
+    def test_no_alerts_make_no_calls(self) -> None:
+        api = FakeApi({})
+        self._open(api, ())
+        self.assertEqual((api.gets, api.posts), ([], []))
+
+
+class MainTests(unittest.TestCase):
+    """main applies the missed-run decision first and keeps it whatever the health checks do."""
+
+    LEDGER = _ledger([_row(_day(n), attempt=2) for n in range(3)])
+
+    def _main(self, argv: list[str], api: FakeApi, fetch_models: Callable[[], bytes],
+              decision: watchdog.Decision) -> str:
+        output = io.StringIO()
+        env = {"GITHUB_REPOSITORY": "o/r", "GITHUB_TOKEN": "t", "GITHUB_RUN_ID": "1"}
+        with (mock.patch.dict("os.environ", env), redirect_stdout(output),
+              mock.patch.object(watchdog, "GitHubApi", return_value=api),
+              mock.patch.object(watchdog, "fetch_ledger", return_value=self.LEDGER),
+              mock.patch.object(watchdog, "list_runs", return_value=[]),
+              mock.patch.object(watchdog, "decide", return_value=decision),
+              mock.patch.object(watchdog, "fetch_model_list", fetch_models)):
+            self.assertEqual(watchdog.main(argv), 0)
+        return output.getvalue()
+
+    def test_a_failing_health_check_does_not_change_the_missed_run_outcome(self) -> None:
+        api = FakeApi({"issues": []})
+        output = self._main([], api, _failing, _decision(dispatch=True))
+        self.assertEqual(api.posts[0], ("actions/workflows/daily-briefing.yml/dispatches",
+                                        {"ref": "main", "inputs": {"mode": "single-day"}}))
+        self.assertIn("Skipped the OpenRouter model list check", output)
+        self.assertEqual([body["title"] for _, body in api.posts[1:] if body],
+                         [f"Model chain position 1 failing since {_day(0)}"])
+
+    def test_dry_run_reports_alerts_and_opens_nothing(self) -> None:
+        api = FakeApi({})
+        output = self._main(["--dry-run"], api, lambda: _raw(_model_list(*HEALTHY[1:])),
+                            _decision(dispatch=True, alerts=(TODAY,)))
+        self.assertEqual((api.gets, api.posts), ([], []))
+        reported = json.loads(output.strip().splitlines()[-1])["health_alerts"]
+        self.assertIn(f"Model chain position 1 failing since {_day(0)}", reported)
+        self.assertIn(f"Model {CHAIN[0]} is no longer listed on OpenRouter", reported)
 
 
 if __name__ == "__main__":
