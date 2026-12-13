@@ -31,6 +31,9 @@ class ModelCandidate:
     max_tokens_cap: int
 
 
+# The chain shares one generation allowance (USD 25 by default). A call that fails
+# without a reported cost keeps its full reservation, so about three such failures
+# exhaust the allowance and later positions are refused with spending_allowance.
 PRODUCTION_MODEL_CHAIN = (
     # No OpenRouter endpoint for Claude Haiku 5.5 accepts a temperature, so none is sent.
     ModelCandidate("anthropic/claude-haiku-5.5", None, "high", 100_000),

@@ -336,6 +336,14 @@ Gemini 3.7 Flash advertises a maximum completion length of 65,536 tokens, so its
 No OpenRouter endpoint for Claude Haiku 5.5 accepts a temperature.
 Requests set `require_parameters`, so a request that sends one finds no route; the provider omits the parameter for that model.
 
+The five models share one generation allowance, USD 25 by default.
+Before each call, code reserves USD 60 per million tokens of the ceiling plus USD 20 per million input bytes.
+That is about USD 8 for a 100,000-token ceiling on a typical corpus.
+A call that reports its cost releases the reservation and records the cost.
+A call that fails without a reported cost, such as a delisted model or a rejected request, keeps the whole reservation.
+About three such failures exhaust the default allowance.
+The chain then stops with `spending_allowance` before it reaches the remaining models, and the day publishes a status-only page.
+
 Failed candidates remain in separate run directories.
 `fallback-log.json` records `quarantined` for completed non-ready candidates and `failed` when no candidate completed.
 It retains typed failure details. If every model fails, publication produces a status-only page.
