@@ -7,6 +7,8 @@ The daily workflow has no `schedule:` trigger of its own, so this Worker is the 
 
 The Worker only starts runs.
 `briefing_watchdog.py` still decides whether a missed date needs a recovery run.
+Each hourly check also opens an issue when a fallback-chain model or the review repair keeps failing, or when OpenRouter stops listing a model the briefing uses or lists an expiration date for it.
+The [publication contract](../docs/publication-archive-contract.md#missed-run-watchdog) lists those rules and their limits.
 
 The daily dispatch does not check whether today is already recorded.
 It is a `single-day` run, so it regenerates today and replaces an existing successful report for that date.

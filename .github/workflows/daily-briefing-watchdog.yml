@@ -3,7 +3,10 @@ name: Daily briefing watchdog
 # The Cloudflare Worker in scheduler/ dispatches the Daily briefing run. If that
 # dispatch fails, or GitHub creates the run and never starts its job, no step of
 # that workflow runs to notice. This workflow checks the deployed metrics ledger
-# and, while the date can still be recovered, dispatches a single-day run. See
+# and, while the date can still be recovered, dispatches a single-day run. After
+# that it opens an issue when a fallback-chain model or the review repair keeps
+# failing, or when OpenRouter's public model list drops a model the briefing uses
+# or gives it an expiration date. That list is fetched without credentials. See
 # briefing_watchdog.py for the rules. The Worker also dispatches this workflow
 # every hour. The cron below is the backup for when the Worker stops, for
 # example after its token expires; GitHub has started it only about every eight
