@@ -2,16 +2,25 @@ import copy
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from agent_runner.decisions import DECIDER_MODEL, JEV_MODEL
 from agent_runner.jev_review import load_topics, load_verified_run
 from agent_runner.models import ModelResponse, ProviderError
 from agent_runner.output import validate_output
 from agent_runner.positions import StoryPosition
+from agent_runner.providers import OpenRouterProvider
 from agent_runner.runner import RunnerSettings, run_workflow
-from agent_runner.semantic_repairs import daily_semantic_review, load_public_audit, verify_repair
+from agent_runner.semantic_repairs import (
+    REPAIR_MAX_TOKENS,
+    daily_semantic_review,
+    load_public_audit,
+    producing_provider,
+    verify_repair,
+)
 from prepare_publication import prepare_publication
 from publication_schema import parse_semantic_audit
 from tests.test_briefing_output import ROOT, fixture_contract, used_item_refs
@@ -123,15 +132,17 @@ class SplitJudge(CitationJudge):
         return result
 
 
-def split_review(root, *, after_score=0.1, report_date=None, bloat_section=None):
+def split_review(root, *, after_score=0.1, report_date=None, bloat_section=None, provider_info=None,
+                 repairer=None):
     """Two confirmed targets: a citation removal in US Politics and a prose flag in AI Dev Tools."""
-    run, headline = make_run(root, grouping=True, report_date=report_date, bloat_section=bloat_section)
+    run, headline = make_run(root, grouping=True, report_date=report_date, bloat_section=bloat_section,
+                             provider_info=provider_info)
     topics = load_topics(run)[0]
     first = next(t for t in topics if t['headline'] == headline)
     second = next(t for t in topics if t['position'] == {'bucket': 'sections', 'section': 'AI Dev Tools',
                                                          'index': 0})
     judge = SplitJudge(headline, first['evidence'][0]['title'], second['headline'], after_score=after_score)
-    audit = daily_semantic_review(run, root / 'jev-review', judge=judge, repair_provider=PatchProvider())
+    audit = daily_semantic_review(run, root / 'jev-review', judge=judge, repair_provider=repairer or PatchProvider())
     return run, audit, first, second
 
 
@@ -147,7 +158,7 @@ def swap_actions(run):
             if action['action'] == 'replace_summary_with_excerpt']
 
 
-def make_run(root, *, grouping=False, report_date=None, bloat_section=None):
+def make_run(root, *, grouping=False, report_date=None, bloat_section=None, provider_info=None):
     corpus, config, projected, output = fixture_contract()
     if report_date is not None:
         corpus["report_date"] = report_date
@@ -167,7 +178,11 @@ def make_run(root, *, grouping=False, report_date=None, bloat_section=None):
     settings = RunnerSettings(config_path=ROOT / 'fixtures/briefing-config-2026-08-11.json',
                               prompt_path=ROOT / 'briefing-runner-prompt.md',
                               output_path=root / 'briefing.md', corpus_path=root / 'input.json')
-    result = run_workflow(FakeProvider([output]), settings, root / 'run')
+    producer = FakeProvider([output])
+    if provider_info is not None:
+        # The manifest records this block as the model that produced the run.
+        producer.info = lambda: dict(provider_info)
+    result = run_workflow(producer, settings, root / 'run')
     assert result.status == 'ready'
     return root / 'run', target['headline']
 
@@ -608,3 +623,95 @@ class SemanticRepairTests(unittest.TestCase):
             next(c for c in bad['checks'] if c['confirmation_label'] == 'disputed')['confirmation_label'] = 'confirmed'
             with self.assertRaises(ValueError):
                 parse_semantic_audit(bad)
+
+
+def openrouter_info(**overrides):
+    """The provider block an OpenRouter run writes to its manifest."""
+    info = OpenRouterProvider('anthropic/claude-haiku-5.5', temperature=None, reasoning_effort='high').info()
+    return {**info, **overrides}
+
+
+class ProducingProviderTests(unittest.TestCase):
+    def _state(self, info):
+        with tempfile.TemporaryDirectory() as directory:
+            state = load_verified_run(make_run(Path(directory))[0])
+        return replace(state, manifest={**state.manifest, 'provider': info})
+
+    def test_repair_reuses_the_producing_model_and_its_settings(self):
+        state = self._state(openrouter_info())
+        provider = producing_provider(state)
+        self.assertIsInstance(provider, OpenRouterProvider)
+        self.assertEqual((provider.model, provider.temperature, provider.reasoning_enabled,
+                          provider.reasoning_effort, provider.max_tokens),
+                         ('anthropic/claude-haiku-5.5', None, True, 'high', REPAIR_MAX_TOKENS))
+        provider = producing_provider(replace(state, manifest={**state.manifest, 'provider': openrouter_info(
+            model='z-ai/glm-5.3', temperature=0.2, reasoning_enabled=False, reasoning_effort=None)}))
+        self.assertEqual((provider.model, provider.temperature, provider.reasoning_enabled,
+                          provider.reasoning_effort, provider.max_tokens),
+                         ('z-ai/glm-5.3', 0.2, False, None, REPAIR_MAX_TOKENS))
+
+    def test_non_openrouter_or_malformed_producer_is_rejected(self):
+        state = self._state(openrouter_info())
+        info = openrouter_info()
+        missing = {key: value for key, value in info.items() if key != 'temperature'}
+        for bad in [None, [], {**info, 'provider': 'openai-compatible'}, {**info, 'provider': 'fake'},
+                    {**info, 'model': ''}, {**info, 'model': 7}, missing, {**info, 'temperature': '0.2'},
+                    {**info, 'temperature': True}, {**info, 'reasoning_enabled': 'yes'},
+                    {**info, 'reasoning_effort': 3},
+                    {**info, 'reasoning_enabled': False, 'reasoning_effort': 'high'}]:
+            with self.subTest(provider=bad), self.assertRaises(ValueError):
+                producing_provider(replace(state, manifest={**state.manifest, 'provider': bad}))
+
+    def test_daily_review_repairs_with_the_model_that_produced_the_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run, headline = make_run(root, provider_info=openrouter_info())
+            delegate = PatchProvider()
+            delegate.model = 'anthropic/claude-haiku-5.5'
+            with patch('agent_runner.semantic_repairs.provider_for', return_value=delegate) as built:
+                audit = daily_semantic_review(run, root / 'review', judge=Judge(headline))
+            repaired_manifest = json.loads((root / 'review/repair/run/manifest.json').read_text(encoding='utf-8'))
+        built.assert_called_once_with('openrouter', 'anthropic/claude-haiku-5.5', temperature=None,
+                                      reasoning_enabled=True, reasoning_effort='high',
+                                      max_tokens=REPAIR_MAX_TOKENS)
+        self.assertEqual(len(delegate.requests), 1)
+        self.assertEqual(next(t for t in audit['topics'] if t['changed'])['repair_status'], 'applied')
+        self.assertEqual(repaired_manifest['provider']['model'], 'anthropic/claude-haiku-5.5')
+
+    def test_non_finite_temperature_is_rejected(self):
+        state = self._state(openrouter_info())
+        for value in (float('nan'), float('inf'), float('-inf'), 10 ** 400):
+            with self.subTest(temperature=value), self.assertRaises(ValueError):
+                producing_provider(replace(state, manifest={**state.manifest,
+                                                            'provider': openrouter_info(temperature=value)}))
+
+    def test_unusable_producer_fails_the_repair_and_keeps_the_paid_review(self):
+        """A run not written by an OpenRouter model still gets a verifiable audit with the original kept."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run, headline = make_run(root)  # the fake producer is not an OpenRouter model
+            with patch('agent_runner.providers.open_validated_url') as opened:
+                audit = daily_semantic_review(run, root / 'jev-review', judge=Judge(headline))
+            opened.assert_not_called()
+            report = json.loads((root / 'jev-review/report.json').read_text(encoding='utf-8'))
+            review_cost = sum(c.get('cost_usd') or 0 for c in report['calls'])
+            self.assertGreater(review_cost, 0)
+            self.assertAlmostEqual(audit['reported_cost_usd'], review_cost)
+            self.assertEqual(audit['unknown_cost_calls'], 0)
+            targets = [t for t in audit['topics'] if t['repair_status'] != 'unchanged']
+            self.assertTrue(targets)
+            self.assertEqual({t['repair_status'] for t in targets}, {'failed'})
+            loaded, selected = load_public_audit(run, root / 'jev-review')
+            self.assertEqual(loaded, audit)
+            self.assertEqual(selected, run)
+            (root / 'fallback-log.json').write_text(json.dumps({'status': 'ready', 'selected_run_dir': 'run'}))
+            record = prepare_publication(root, root / 'input.json', root / 'history', date(2026, 9, 30))
+        self.assertEqual(record.disposition, 'ready')
+        self.assertIsNotNone(record.semantic_audit)
+        self.assertEqual((record.integrity['decision'], record.integrity['reasons']),
+                         ('original_retained', ['provider_failure']))
+        self.assertIsNone(record.integrity['repair_generation'])
+        costs = {row['phase']: row for row in record.integrity['costs']}
+        self.assertAlmostEqual(costs['initial_review']['reported_cost_usd'], review_cost)
+        self.assertEqual((costs['repair_generation']['reported_cost_usd'],
+                          costs['repair_generation']['unknown_cost_calls']), (0, 0))
