@@ -42,7 +42,7 @@ Flag counts do not determine this exit status.
 | `run_briefing.py --jev-review-dir DIR` | Advisory review after a ready result. |
 | `agent_runner.jev_review --confirm-flags` | Standalone review with isolated flag confirmation. |
 | `run_daily_briefing.py --jev-review-dir DIR` | Confirmation and bounded repair, subject to full acceptance checks. |
-| Scheduled publication | Always enables the daily review stage. |
+| Daily publication | Always enables the daily review stage. |
 
 The daily producer has one apply policy. The obsolete `--jev-repair-mode` option is removed.
 Current publication accepts only schema-3 audits with per-slot decisions.

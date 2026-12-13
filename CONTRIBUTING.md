@@ -73,7 +73,7 @@ Do not commit credentials, `.env` files, generated corpora, generated briefings,
 | [`run_briefing.py`](run_briefing.py) | Code-owned runner entry point: read a frozen corpus, project, generate, validate, repair, correct, finalize |
 | [`eval_briefing.py`](eval_briefing.py) | Standalone deterministic policy checker |
 | [`run_daily_briefing.py`](run_daily_briefing.py) | Production fallback chain across five models until one run is `ready` |
-| [`daily_publish.py`](daily_publish.py) | Daily workflow steps: capture the window, restore corpora, generate and prepare scheduled or backfill reports |
+| [`daily_publish.py`](daily_publish.py) | Daily workflow steps: capture the window, restore corpora, generate and prepare daily or backfill reports |
 | [`prepare_publication.py`](prepare_publication.py) | Validates a completed run and prepares its public archive input |
 | [`publication_schema.py`](publication_schema.py) | Shared schema for publication review metadata and generation provenance |
 | [`publication_failures.py`](publication_failures.py) | Allowlisted public failure explanations; raw provider and model text stays private |

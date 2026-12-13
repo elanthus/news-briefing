@@ -1,14 +1,15 @@
 # Scheduler
 
 A Cloudflare Worker that starts the daily briefing and its watchdog with `workflow_dispatch`.
-GitHub's `schedule:` trigger has started the daily run four to ten hours late.
+GitHub's `schedule:` trigger started the daily run 8 to 17 hours late, and that late run replaced the on-time briefing.
 A dispatch starts within seconds.
+The daily workflow has no `schedule:` trigger of its own, so this Worker is the only thing that starts it on time.
 
 The Worker only starts runs.
 `briefing_watchdog.py` still decides whether a missed date needs a recovery run.
 
 The daily dispatch does not check whether today is already recorded.
-It is a manual `single-day` run, so it regenerates today and replaces an existing successful report for that date.
+It is a `single-day` run, so it regenerates today and replaces an existing successful report for that date.
 The [publication contract](../docs/publication-archive-contract.md#scheduling-and-corpus-windows) defines that rule.
 
 | Cron (UTC) | Workflow | Inputs |
@@ -27,12 +28,15 @@ Anyone holding the token can start and cancel workflow runs, and each daily run 
 It cannot read secrets or push code.
 
 When the token expires, dispatches fail with HTTP 401 and the Worker logs show the failure.
-The watchdog's own GitHub schedule still runs, but GitHub has started it only about every eight hours, so neither recovery below is certain.
-A watchdog check starts a late run for a missed date only before 23:15 Eastern, and only while fewer than three manual runs have tried that date.
-When no run for the date exists, the check also waits until 19:00 Eastern.
+No daily run starts, and the Worker's hourly watchdog dispatch stops too.
+The first automatic recovery is then the watchdog's own GitHub-scheduled check after 10:30 Eastern.
+GitHub has been running that hourly cron only about every eight hours, so neither recovery below is certain.
+A watchdog check starts a late run for a missed date only before 23:15 Eastern, and only while fewer than three dispatched runs have tried that date.
+When no run for the date exists, the check also waits until 10:30 Eastern.
+The Worker's daily dispatch counts as one of the three, so the watchdog can start at most two more.
 After a run finished without recording the date, it waits only twenty minutes.
 After a run has had no job for an hour, it does not wait: it treats that run as stuck, cancels it, and starts a new one.
-A check at or after 23:15 Eastern, or after three manual runs, opens an issue instead of starting a run.
+A check at or after 23:15 Eastern, or after three dispatched runs, opens an issue instead of starting a run.
 That check opens no issue while a daily run is unfinished and not stuck, or while a run for the date finished less than twenty minutes ago.
 A later check on the same date decides again.
 A check on the next Eastern date opens an issue for the missed date only if the ledger has a row for an earlier date.

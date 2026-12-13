@@ -7,25 +7,30 @@ This document defines scheduling, publication, retention, and public history for
 ## Scheduling and corpus windows
 
 The [daily workflow](../.github/workflows/daily-briefing.yml) runs at 13:30 UTC.
-A [Cloudflare Worker](../scheduler/README.md) starts it then as a manual `single-day` run for today, because GitHub has started the workflow's scheduled run four to ten hours late.
-That run follows the manual `single-day` row below and counts toward the watchdog's manual-run limit.
-Until the workflow's own schedule is removed, GitHub's scheduled run still arrives later the same day.
+A [Cloudflare Worker](../scheduler/README.md) starts it then as a `single-day` run for today.
+The workflow has no GitHub `schedule:` trigger.
+GitHub ran its cron 8 to 17 hours late, and the late run replaced the on-time briefing with one built from a later news window.
+Every run is a `workflow_dispatch` run: the Worker's, the watchdog's, or a person's.
+The Worker's run follows the `single-day` row below and counts toward the watchdog's limit of three dispatched runs per date.
 It labels reports with the current `America/New_York` date.
 All modes check out `main` and use its merged code, prompts, and configuration.
 
 | Mode | Target dates | Existing successful reports |
 |---|---|---|
-| Scheduled | Today | Apply the publication-rank safeguard. |
-| Manual `single-day` | Today by default, or one explicit date inside the fourteen-date retention window | Replace successful reports for the target date. |
-| Manual `backfill-7-days` | Today and the six prior Eastern dates | Replace successful reports for the target dates. |
+| `single-day` | Today by default, or one explicit date inside the fourteen-date retention window | Replace successful reports for the target date. |
+| `backfill-7-days` | Today and the six prior Eastern dates | Replace successful reports for the target dates. |
 
 ### Missed-run watchdog
 
-GitHub can create a scheduled run and never start its job, as it did on 2026-11-11.
-No step of the daily workflow runs then, so the [watchdog workflow](../.github/workflows/daily-briefing-watchdog.yml) checks from its own hourly schedule.
+The Worker's dispatch can fail, for example when its token expires.
+GitHub can also create a run and never start its job, as it did on 2026-11-11.
+No step of the daily workflow runs then, so the [watchdog workflow](../.github/workflows/daily-briefing-watchdog.yml) checks every hour.
+The Worker dispatches the watchdog each hour, and the watchdog workflow's own GitHub `schedule:` trigger is the backup.
+If the Worker stops, the first automatic recovery is the watchdog's own GitHub-scheduled check after 10:30 Eastern.
+GitHub has been running that hourly cron only about every eight hours, so the recovery can come late in the day or not at all.
 [`briefing_watchdog.py`](../briefing_watchdog.py) reads the deployed `metrics.json` ledger and the Daily briefing runs since the start of the previous Eastern date.
 A ledger row for the current Eastern date means the date is handled, whatever its disposition.
-The daily workflow's run-name records a manual run's target: `single-day today`, `single-day YYYY-MM-DD`, or `backfill-7-days`.
+The daily workflow's run-name records each run's target: `single-day today`, `single-day YYYY-MM-DD`, or `backfill-7-days`.
 The watchdog uses it so a run that regenerates another date does not count as an attempt at the current one.
 It dates and ages each run from its current attempt's start, because a re-run keeps its original creation time.
 
@@ -33,10 +38,10 @@ When the row is missing, the watchdog acts in this order:
 
 1. It waits while any Daily briefing run is unfinished and not stuck. An unfinished run with no job an hour after its current attempt started is stuck.
 2. It waits twenty minutes after a run finishes, so Pages can serve that deploy.
-3. It opens an issue instead of dispatching if three manual runs already ran for the date, or if it is 23:15 Eastern or later. The count includes manual runs a person or the scheduler Worker started.
-4. It cancels stuck runs and dispatches one manual `single-day` run.
-5. A scheduled or manual run that finished without recording the date is retried the same way. On 2026-11-19 the scheduled run and the first manual run both failed to deploy.
-6. With no run at all, it waits until 19:00 Eastern, because scheduled runs have started as late as 18:06 Eastern.
+3. It opens an issue instead of dispatching if three dispatched runs already ran for the date, or if it is 23:15 Eastern or later. The count includes runs the Worker, a person, or the watchdog started.
+4. It cancels stuck runs and dispatches one `single-day` run.
+5. A run that finished without recording the date is retried the same way. On 2026-11-19 the day's first run and the first manual run both failed to deploy.
+6. With no run at all, it waits until 10:30 Eastern. The Worker dispatches at 13:30 UTC, which is 08:30 EST and 09:30 EDT, and its run appears within seconds.
 
 It also opens an issue for the previous Eastern date when that date has no row, because an earlier date cannot be fetched again.
 It opens at most one open issue per date.
@@ -177,7 +182,7 @@ The footer and "Behind this briefing" panel link to the metrics page.
 The workflow downloads prior metrics and history with bounded curl requests, `Cache-Control: no-cache`, and a per-run query parameter.
 These controls reduce stale CDN responses.
 A current row replaces a prior row only when its publication rank is at least as high.
-Manual `--replace-existing` follows the same replacement policy as history.
+Every daily run passes `--replace-existing`, because every run is a dispatch. The ledger follows the same replacement policy as history.
 A blocked or review-required retry cannot replace a ready date through the normal rank rule.
 
 `build_site.py` requires `--prior-metrics` unless `--allow-empty-metrics` is explicit.
@@ -205,7 +210,7 @@ Rows contain no feed text, generated prose, finding messages, URLs, or hashes.
 
 Missing source fields remain null and display as "unknown". They never become zero.
 The page reports ready rates, selected models, fallback use, repair outcomes, and known costs with unknown billing marked.
-A scheduled run that never starts writes no row for its date.
+A run that never starts writes no row for its date.
 Both ready rates count every calendar date from the first recorded date through the last.
 A date in that span with no row counts as not ready, and the page lists it as "no record".
 The ledger never stores a row for such a date.
@@ -220,7 +225,7 @@ The October 26, 2026 cutover to schema 10 adds `generation_timing` to the integr
 A deployed schema 9 history is refused, not upgraded, so every build after that cutover fails until the archive restarts.
 Restart it with a manual `single-day` run and `allow_empty_history: true`.
 That input skips the prior-history download and builds the archive from the run's own dates; it does not merely tolerate a failed download.
-Scheduled runs never set it, so they merge into the restarted history from the next day on.
+The Worker's daily dispatch never sets it, so later daily runs merge into the restarted history from the next day on.
 The metrics ledger keeps every earlier date's row, because it is merged from its own prior copy, not from history.
 The earlier briefings leave the site; their run directories stay in the encrypted diagnostics archives for fourteen days, and their sidecars can be rebuilt with `prepare_publication.py` at a commit after the cutover.
 Historical audits use a private dataset tied to their source revisions.
