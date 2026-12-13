@@ -11,7 +11,7 @@ carry feed text, headlines, summaries, prose, findings messages, URLs or
 hashes. A field the source entry does not record is ``null`` and renders as
 "unknown"; it is never filled with zero.
 
-A date gets a row only when a workflow run prepares it, so a scheduled run that
+A date gets a row only when a workflow run prepares it, so a daily run that
 never started leaves no row. The page derives those dates from the calendar
 span of the ledger and counts them as not ready in both ready rates. It never
 writes a row for them, because nothing observed what happened that day.
@@ -399,7 +399,7 @@ def _cost_chart(rows: list[dict[str, Any]]) -> str:
 def unrecorded_dates(rows: list[dict[str, Any]]) -> list[str]:
     """Calendar dates between the first and last recorded date that have no ledger row.
 
-    A row exists only when a workflow run prepared that date, so a scheduled run
+    A row exists only when a workflow run prepared that date, so a daily run
     that never started leaves its date with no row at all. Such a date was not
     published ready, and the ready rates count it as a day that was not.
     """

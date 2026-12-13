@@ -39,9 +39,8 @@ def _with_inputs(step: str) -> dict[str, str]:
 
 
 class DailyWorkflowTests(unittest.TestCase):
-    def test_supports_daily_schedule_and_manual_dispatch_only(self) -> None:
+    def test_supports_manual_dispatch_only(self) -> None:
         triggers = WORKFLOW.split("permissions:", 1)[0]
-        self.assertIn('cron: "30 13 * * *"', triggers)
         self.assertIn("workflow_dispatch:", triggers)
         manual_dispatch = triggers.split("workflow_dispatch:", 1)[1]
         mode_input = manual_dispatch.split("      mode:\n", 1)[1].split("\n\n", 1)[0]
@@ -59,10 +58,19 @@ class DailyWorkflowTests(unittest.TestCase):
         for automatic_trigger in ("push:", "pull_request:"):
             self.assertNotIn(automatic_trigger, triggers)
 
+    def test_has_no_github_schedule(self) -> None:
+        # The Worker in scheduler/ dispatches the daily run. GitHub's cron ran
+        # 8 to 17 hours late and its run replaced the on-time briefing.
+        triggers = WORKFLOW.split("permissions:", 1)[0]
+        self.assertNotIn("schedule:", triggers)
+        self.assertNotIn("cron:", WORKFLOW)
+        on_block = WORKFLOW.split("\non:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(re.findall(r"^  (\w+):", on_block, re.M), ["workflow_dispatch"])
+
     def test_steps_invoke_daily_publish_subcommands_with_manual_inputs(self) -> None:
         capture_step = _step("Capture briefing window")
         restore_step = _step("Restore private corpus window")
-        generation_step = _step("Generate scheduled daily or manual backfill reports")
+        generation_step = _step("Generate the daily or backfill reports")
         self.assertIn("run: python3 daily_publish.py capture-window", capture_step)
         self.assertIn("run: python3 daily_publish.py restore-corpus", restore_step)
         self.assertIn("run: python3 daily_publish.py generate-reports", generation_step)
@@ -78,14 +86,13 @@ class DailyWorkflowTests(unittest.TestCase):
             {"ref": "main", "persist-credentials": "false"},
         )
 
-    def test_build_step_replaces_existing_reports_only_on_manual_dispatch(self) -> None:
+    def test_build_step_always_replaces_existing_reports(self) -> None:
+        # Every run is a dispatch, so the flag is unconditional.
         build_step = _step("Build static archive")
-        self.assertRegex(
-            build_step,
-            r'if \[\[ "\$GITHUB_EVENT_NAME" == "workflow_dispatch" \]\]; then\s+'
-            r"args\+=\(--replace-existing\)\s+fi",
-        )
+        self.assertRegex(build_step, r"\n {10}args\+=\(--replace-existing\)\n")
         self.assertEqual(WORKFLOW.count("--replace-existing"), 1)
+        self.assertNotIn("GITHUB_EVENT_NAME", WORKFLOW)
+        self.assertNotIn("github.event_name", WORKFLOW)
         self.assertIn("args+=(--corpora-dir corpora)", build_step)
 
     def test_restored_corpora_are_encrypted_and_uploaded_as_private_archive(self) -> None:
@@ -114,7 +121,7 @@ class DailyWorkflowTests(unittest.TestCase):
             "Restore private corpus window": {
                 "GITHUB_TOKEN", "github.token", "CORPUS_ARCHIVE_PASSPHRASE",
             },
-            "Generate scheduled daily or manual backfill reports": {
+            "Generate the daily or backfill reports": {
                 "OPENROUTER_API_KEY",
                 "SCRAPECREATORS_API_KEY",
             },

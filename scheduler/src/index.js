@@ -1,8 +1,9 @@
 // Starts the news-briefing workflows with workflow_dispatch on a reliable clock.
 //
-// GitHub's own `schedule:` trigger has started the daily run four to ten hours
-// late and fired the hourly watchdog about every eight hours. A dispatch starts
-// within seconds. This Worker only triggers runs. Every decision about whether
+// GitHub's own `schedule:` trigger started the daily run 8 to 17 hours late
+// and has fired the hourly watchdog about every eight hours. A dispatch starts
+// within seconds. The daily workflow has no GitHub schedule; the watchdog
+// workflow keeps one as a backup. This Worker only triggers runs. Every decision about whether
 // a date needs a run stays in briefing_watchdog.py and daily_publish.py.
 
 const REPOSITORY = "elanthus/news-briefing";
@@ -37,7 +38,7 @@ export const DISPATCHES = {
 // GitHub answered (DNS, connection reset, timeout).
 //
 // A retry only makes the run start sooner. If no run starts, the watchdog
-// dispatches one after 19:00 Eastern; if a run did start, a second dispatch
+// dispatches one after 10:30 Eastern; if a run did start, a second dispatch
 // would pay for a duplicate run that replaces the first briefing. So retry
 // only failures where GitHub almost certainly created nothing:
 //

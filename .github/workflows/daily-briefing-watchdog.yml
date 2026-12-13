@@ -1,11 +1,13 @@
 name: Daily briefing watchdog
 
-# GitHub can create a scheduled Daily briefing run and never start its job, so
-# no step of that workflow runs to notice. This workflow checks the deployed
-# metrics ledger every hour and, while the date can still be recovered,
-# dispatches a manual single-day run. See briefing_watchdog.py for the rules.
-# It runs hourly because scheduled starts here have been hours late; any one
-# check that fires in the evening Eastern window is enough.
+# The Cloudflare Worker in scheduler/ dispatches the Daily briefing run. If that
+# dispatch fails, or GitHub creates the run and never starts its job, no step of
+# that workflow runs to notice. This workflow checks the deployed metrics ledger
+# and, while the date can still be recovered, dispatches a single-day run. See
+# briefing_watchdog.py for the rules. The Worker also dispatches this workflow
+# every hour. The cron below is the backup for when the Worker stops, for
+# example after its token expires; GitHub has started it only about every eight
+# hours, and any one check between 10:30 and 23:15 Eastern is enough.
 on:
   schedule:
     - cron: "41 * * * *"

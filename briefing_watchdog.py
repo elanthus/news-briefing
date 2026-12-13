@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Re-dispatch the daily briefing when GitHub drops its scheduled run.
+"""Re-dispatch the daily briefing when its daily run is missing or fails.
 
-GitHub can create a scheduled run and never give it a job; the 2026-11-11 run
-sat that way for four days. No step of the daily workflow runs in that case, so
-nothing inside it can notice. This watchdog runs from its own schedule and
-decides from two facts it reads fresh each time:
+A Cloudflare Worker (scheduler/) dispatches the daily run at 13:30 UTC; the
+daily workflow has no GitHub schedule of its own. The dispatch can fail, for
+example when the Worker's token expires, and GitHub can create a run and never
+give it a job; the 2026-11-11 run sat that way for four days. No step of the
+daily workflow runs in either case, so nothing inside it can notice. This
+watchdog runs every hour, dispatched by the same Worker and, as a backup, by its
+own GitHub schedule. It decides from two facts it reads fresh each time:
 
 * whether the deployed ``metrics.json`` ledger has a row for the current
   ``America/New_York`` date, which every run that prepares a date writes,
   including blocked and unpublished days; and
 * the Daily briefing workflow runs whose current attempt started since the
   start of the previous Eastern date, with a job count for each unfinished
-  one. The daily workflow's run-name tells which date a manual run prepares.
+  one. The daily workflow's run-name tells which date a run prepares.
 
 A day can only be recovered while it is still the current Eastern date: an
 earlier date is rebuilt only from a corpus its own run stored, and a run that
-never started stored none. So the watchdog dispatches a manual ``single-day``
-run while fewer than ``MAX_MANUAL_RUNS`` manual runs have tried the date,
+never started stored none. So the watchdog dispatches a ``single-day`` run
+while fewer than ``MAX_MANUAL_RUNS`` dispatched runs have tried the date,
 cancels a run that has had no job for an hour, and opens one issue per date it
 cannot recover.
 
@@ -59,16 +62,17 @@ STUCK_AFTER = timedelta(minutes=60)
 # Pages can take a few minutes to serve a run's deploy; a run that finished
 # more recently than this is not yet evidence that the date went unrecorded.
 SETTLE_AFTER = timedelta(minutes=20)
-# Scheduled runs have started as late as 18:06 Eastern, so with no run at all
-# the watchdog waits until DISPATCH_FROM before treating the day as dropped.
-DISPATCH_FROM = time(19, 0)
+# The Worker dispatches the daily run at 13:30 UTC, which is 08:30 EST and
+# 09:30 EDT, and its run appears within seconds. With no run at all by
+# DISPATCH_FROM, the watchdog treats the dispatch as lost.
+DISPATCH_FROM = time(10, 30)
 # A run dispatched later than this could start after midnight and capture the
 # next date instead of the missing one.
 DISPATCH_UNTIL = time(23, 15)
-# Manual runs allowed per date, a person's and the watchdog's together. A
-# recovery run can fail too: on 2026-11-19 the scheduled run and the first
-# manual run both generated a briefing and then failed to deploy it. The cap
-# bounds the extra model spend.
+# Dispatched runs allowed per date, the Worker's, a person's and the
+# watchdog's together. A recovery run can fail too: on 2026-11-19 the day's
+# first run and the first manual run both generated a briefing and then failed
+# to deploy it. The cap bounds the extra model spend.
 MAX_MANUAL_RUNS = 3
 UNFINISHED = frozenset({"queued", "in_progress", "waiting", "requested", "pending"})
 _REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
@@ -98,10 +102,12 @@ class Run:
 def covers(run: Run, day: date) -> bool:
     """Whether ``run`` prepares ``day``, from its run-name and start date.
 
-    Scheduled runs and manual runs for "today" prepare the Eastern date they
-    start on, and a backfill also prepares the six dates before it. A manual
-    run with an explicit report date prepares only that date. A title the
-    daily workflow did not write is treated as a run for its start date.
+    A run for "today", including the Worker's daily dispatch, prepares the
+    Eastern date it starts on, and a backfill also prepares the six dates
+    before it. A run with an explicit report date prepares only that date. A
+    title the daily workflow did not write, or a run from another event such as
+    the GitHub schedule the workflow once had, is treated as a run for its
+    start date.
     """
     started = _eastern_date(run.started_at)
     if run.event == "workflow_dispatch":
@@ -179,7 +185,7 @@ def decide(*, now: datetime, recorded: frozenset[date], runs: Sequence[Run]) -> 
         return outcome(f"run {settling_today[0].id} finished less than {SETTLE_AFTER} ago")
     manual = sum(run.event == "workflow_dispatch" for run in today)
     if manual >= MAX_MANUAL_RUNS:
-        return outcome(f"{manual} manual runs for {target} already ran without recording it",
+        return outcome(f"{manual} dispatched runs for {target} already ran without recording it",
                        cancel=stuck, missing=True)
     if local.time() >= DISPATCH_UNTIL:
         return outcome(f"too late to recover {target}: a run started now could capture the next date",
@@ -191,7 +197,7 @@ def decide(*, now: datetime, recorded: frozenset[date], runs: Sequence[Run]) -> 
     if finished:
         return outcome(f"run {finished[0].id} finished without recording {target}", dispatch=True)
     if local.time() < DISPATCH_FROM:
-        return outcome(f"no run for {target} yet; the scheduled run may still start")
+        return outcome(f"no run for {target} yet; waiting until {DISPATCH_FROM:%H:%M} Eastern for the daily dispatch")
     return outcome(f"no run recorded {target} by {DISPATCH_FROM:%H:%M} Eastern", dispatch=True)
 
 

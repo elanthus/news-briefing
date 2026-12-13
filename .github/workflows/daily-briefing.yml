@@ -1,14 +1,14 @@
 name: Daily briefing
-# The run title names a manual run's target, which briefing_watchdog.py reads
-# so that regenerating another date does not count as recovering today.
+# The run title names a run's target, which briefing_watchdog.py reads so that
+# regenerating another date does not count as recovering today.
 run-name: >-
-  ${{ github.event_name != 'workflow_dispatch' && 'Daily briefing'
-  || inputs.mode == 'backfill-7-days' && 'Daily briefing backfill-7-days'
+  ${{ inputs.mode == 'backfill-7-days' && 'Daily briefing backfill-7-days'
   || format('Daily briefing single-day {0}', inputs.report_date || 'today') }}
 
+# Every run is a dispatch. The Cloudflare Worker in scheduler/ starts the daily
+# run at 13:30 UTC. The workflow has no GitHub cron trigger, because GitHub ran
+# it 8 to 17 hours late and the late run replaced the on-time briefing.
 on:
-  schedule:
-    - cron: "30 13 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -70,7 +70,7 @@ jobs:
           CORPUS_ARCHIVE_PASSPHRASE: ${{ secrets.CORPUS_ARCHIVE_PASSPHRASE }}
         run: python3 daily_publish.py restore-corpus
 
-      - name: Generate scheduled daily or manual backfill reports
+      - name: Generate the daily or backfill reports
         id: generation
         # Keep preparing/deploying failure records; report generation failure
         # separately after deployment so a successful site update cannot hide it.
@@ -153,9 +153,9 @@ jobs:
           elif [[ -f prior-metrics-absent ]]; then
             args+=(--allow-empty-metrics)
           fi
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            args+=(--replace-existing)
-          fi
+          # Every run is a dispatch, and a dispatched run replaces the
+          # successful reports for its target dates.
+          args+=(--replace-existing)
           args+=(--corpora-dir corpora)
           python build_site.py "${args[@]}"
 

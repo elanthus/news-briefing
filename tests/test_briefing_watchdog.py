@@ -24,13 +24,14 @@ DAILY_WORKFLOW = (REPOSITORY / ".github/workflows/daily-briefing.yml").read_text
 TODAY = date(2026, 11, 16)
 YESTERDAY = date(2026, 11, 15)
 # November dates are on Eastern Standard Time, UTC-5.
+MORNING = datetime(2026, 11, 16, 15, 0, tzinfo=UTC)  # 10:00 Eastern
 AFTERNOON = datetime(2026, 11, 16, 21, 0, tzinfo=UTC)  # 16:00 Eastern
 EVENING = datetime(2026, 11, 17, 0, 41, tzinfo=UTC)  # 19:41 Eastern
 TOO_LATE = datetime(2026, 11, 17, 4, 30, tzinfo=UTC)  # 23:30 Eastern
 HISTORY = frozenset({YESTERDAY - timedelta(days=1), YESTERDAY})
 
 
-def _run(run_id: int, started: datetime, *, status: str = "completed", event: str = "schedule",
+def _run(run_id: int, started: datetime, *, status: str = "completed", event: str = "workflow_dispatch",
          jobs: int | None = None, updated: datetime | None = None, title: str | None = None) -> watchdog.Run:
     if jobs is None and status in watchdog.UNFINISHED:
         jobs = 1
@@ -45,16 +46,24 @@ class DecideTests(unittest.TestCase):
         self.assertEqual((decision.dispatch, decision.cancel, decision.alerts), (False, (), ()))
         self.assertEqual(decision.target, TODAY)
 
-    def test_waits_for_a_late_scheduled_run_before_the_evening_window(self) -> None:
-        decision = watchdog.decide(now=AFTERNOON, recorded=HISTORY, runs=[])
+    def test_waits_for_the_daily_dispatch_before_the_dispatch_window(self) -> None:
+        decision = watchdog.decide(now=MORNING, recorded=HISTORY, runs=[])
         self.assertFalse(decision.dispatch)
         self.assertEqual(decision.alerts, ())
-        self.assertIn("may still start", decision.reason)
+        self.assertIn("waiting until 10:30 Eastern for the daily dispatch", decision.reason)
 
-    def test_dispatches_when_no_run_appeared_by_the_evening(self) -> None:
-        decision = watchdog.decide(now=EVENING, recorded=HISTORY, runs=[])
+    def test_dispatches_when_no_run_appeared_by_the_afternoon(self) -> None:
+        decision = watchdog.decide(now=AFTERNOON, recorded=HISTORY, runs=[])
         self.assertTrue(decision.dispatch)
         self.assertEqual(decision.alerts, ())
+        self.assertIn("by 10:30 Eastern", decision.reason)
+
+    def test_dispatch_window_opens_at_10_30_eastern_standard_time(self) -> None:
+        # 15:29 UTC on 2026-11-16 is 10:29 EST.
+        before = watchdog.decide(now=datetime(2026, 11, 16, 15, 29, tzinfo=UTC), recorded=HISTORY, runs=[])
+        at = watchdog.decide(now=datetime(2026, 11, 16, 15, 30, tzinfo=UTC), recorded=HISTORY, runs=[])
+        self.assertEqual((before.target, before.dispatch), (TODAY, False))
+        self.assertEqual((at.target, at.dispatch), (TODAY, True))
 
     def test_cancels_a_jobless_run_and_dispatches_at_once(self) -> None:
         # The 2026-11-11 failure: created, never given a job.
@@ -76,9 +85,18 @@ class DecideTests(unittest.TestCase):
         self.assertEqual((decision.dispatch, decision.cancel), (False, ()))
         self.assertIn("run 5", decision.reason)
 
-    def test_failed_scheduled_run_is_retried_once_without_waiting_for_evening(self) -> None:
-        failed = _run(8, AFTERNOON - timedelta(hours=1))
-        self.assertTrue(watchdog.decide(now=AFTERNOON, recorded=HISTORY, runs=[failed]).dispatch)
+    def test_a_failed_daily_run_is_retried_without_waiting_for_the_dispatch_window(self) -> None:
+        failed = _run(8, MORNING - timedelta(hours=1))
+        self.assertTrue(watchdog.decide(now=MORNING, recorded=HISTORY, runs=[failed]).dispatch)
+
+    def test_a_run_from_the_retired_github_schedule_still_counts_for_its_date(self) -> None:
+        # Such a run can still be listed on the day the schedule is removed. It
+        # covers its start date but is not a dispatched run.
+        failed = _run(8, AFTERNOON - timedelta(hours=1), event="schedule")
+        manual = [_run(9 + n, AFTERNOON - timedelta(minutes=50 - n), event="workflow_dispatch")
+                  for n in range(watchdog.MAX_MANUAL_RUNS - 1)]
+        decision = watchdog.decide(now=AFTERNOON, recorded=HISTORY, runs=[failed, *manual])
+        self.assertTrue(decision.dispatch)
 
     def test_a_just_finished_run_gets_time_for_pages_to_serve_it(self) -> None:
         finished = _run(8, EVENING - timedelta(minutes=12), updated=EVENING - timedelta(minutes=5))
@@ -121,7 +139,7 @@ class DecideTests(unittest.TestCase):
 
     def test_unrecorded_yesterday_is_reported_once_it_cannot_be_recovered(self) -> None:
         recorded = frozenset({YESTERDAY - timedelta(days=1)})
-        decision = watchdog.decide(now=AFTERNOON, recorded=recorded, runs=[])
+        decision = watchdog.decide(now=MORNING, recorded=recorded, runs=[])
         self.assertEqual(decision.alerts, (YESTERDAY,))
         self.assertFalse(decision.dispatch)
 
@@ -173,7 +191,7 @@ class CoversTests(unittest.TestCase):
     def _covers(self, title: str, day: date, event: str = "workflow_dispatch") -> bool:
         return watchdog.covers(_run(1, self.STARTED, event=event, title=title), day)
 
-    def test_scheduled_and_today_runs_prepare_their_start_date(self) -> None:
+    def test_today_runs_and_retired_scheduled_runs_prepare_their_start_date(self) -> None:
         for title, event in (("Daily briefing", "schedule"), ("Daily briefing single-day today", "workflow_dispatch"),
                              ("Daily briefing", "workflow_dispatch")):
             with self.subTest(title=title, event=event):
@@ -194,7 +212,7 @@ class CoversTests(unittest.TestCase):
 
     def test_titles_match_the_daily_workflow_run_name(self) -> None:
         run_name = DAILY_WORKFLOW.split("run-name: >-\n", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("github.event_name != 'workflow_dispatch' && 'Daily briefing'", run_name)
+        self.assertNotIn("event_name", run_name)
         self.assertIn(f"inputs.mode == 'backfill-7-days' && '{watchdog.BACKFILL_TITLE}'", run_name)
         self.assertIn(f"format('{watchdog.SINGLE_DAY_PREFIX}{{0}}', inputs.report_date || 'today')", run_name)
 
@@ -205,6 +223,13 @@ class DaylightTests(unittest.TestCase):
         decision = watchdog.decide(now=datetime(2026, 7, 2, 2, 30, tzinfo=UTC), recorded=frozenset(), runs=[])
         self.assertEqual(decision.target, date(2026, 7, 1))
         self.assertTrue(decision.dispatch)
+
+    def test_dispatch_window_opens_at_10_30_eastern_daylight_time(self) -> None:
+        # 14:29 UTC on 2026-07-01 is 10:29 EDT; the Worker dispatched at 09:30 EDT.
+        before = watchdog.decide(now=datetime(2026, 7, 1, 14, 29, tzinfo=UTC), recorded=frozenset(), runs=[])
+        at = watchdog.decide(now=datetime(2026, 7, 1, 14, 30, tzinfo=UTC), recorded=frozenset(), runs=[])
+        self.assertEqual((before.target, before.dispatch), (date(2026, 7, 1), False))
+        self.assertEqual((at.target, at.dispatch), (date(2026, 7, 1), True))
 
 
 class FakeApi:
@@ -226,7 +251,8 @@ class FakeApi:
 
 
 def _api_run(run_id: int, status: str, started: str = "2026-11-16T20:21:04Z") -> dict[str, object]:
-    return {"id": run_id, "event": "schedule", "status": status, "display_title": "Daily briefing",
+    return {"id": run_id, "event": "workflow_dispatch", "status": status,
+            "display_title": "Daily briefing single-day today",
             "created_at": "2026-11-10T20:21:04Z", "run_started_at": started, "updated_at": "2026-11-16T20:30:00Z"}
 
 
@@ -246,7 +272,7 @@ class ListRunsTests(unittest.TestCase):
         # Run 3 finished before ``since``; run 4 is older but still going.
         self.assertEqual([(run.id, run.jobs) for run in runs], [(1, None), (2, 0), (4, 1)])
         self.assertEqual(runs[0].started_at, datetime(2026, 11, 16, 20, 21, 4, tzinfo=UTC))
-        self.assertEqual(runs[0].title, "Daily briefing")
+        self.assertEqual((runs[0].event, runs[0].title), ("workflow_dispatch", "Daily briefing single-day today"))
         self.assertEqual(api.gets[0][1], {"branch": "main", "per_page": "100"})
 
     def test_refuses_a_malformed_response(self) -> None:
