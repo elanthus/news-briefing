@@ -2,9 +2,9 @@
 
 After generation selects a ready briefing, the daily stage requests a Jev review.
 Decider, a second decision model from another vendor, confirms each initial flag in isolation.
-The stage can then attempt one bounded HY3 repair round.
+The stage can then attempt one bounded repair round, written by the model that produced the briefing.
 Accepted slots update the public report. The original run remains unchanged.
-All three models use `OPENROUTER_API_KEY`.
+Jev, Decider, and the repair model all use `OPENROUTER_API_KEY`.
 
 Jev uses OpenRouter's Decisions API with `typesafe/jev-1.14`.
 Decider uses the same API with `perplexity/pplx-decider-v1.2`.
@@ -73,7 +73,7 @@ Use `--citation-threshold` to change the standalone citation cutoff.
 Confirmed included citation, grouping, and prose findings can trigger repair.
 Duplicate findings and excluded-topic grouping remain advisory.
 The round can repair at most four slots. More targets skip the entire round.
-HY3 preserves topic positions. Code preserves other topics and the exclusion log.
+The repair model preserves topic positions. Code preserves other topics and the exclusion log.
 The repair does not rerank sections.
 
 Each citation check compares one source's title and excerpt with the story headline and prose, without neighboring sources.
@@ -90,6 +90,10 @@ A slot that loses a source can receive a new headline, subject to normal validat
 The verifier rejects a changed headline when sources are unchanged.
 Repair models receive no URLs or opaque citation handles.
 
+The repair model is the one recorded in the selected run's manifest, with the same temperature and reasoning settings.
+If the manifest does not name a usable OpenRouter model, no repair request is sent.
+The round is recorded as a failed repair with reason `provider_failure` and a repair cost of zero.
+The audit keeps the review costs, every target stays unrepaired, the original report remains, and no repair model is named.
 Each repair call permits at most 10,000 output tokens and 180 seconds.
 The round makes at most two calls through the existing provider adapter.
 A prose-only round requires one call because code preserves the selection.

@@ -14,6 +14,7 @@ from typing import Any
 
 from agent_runner.models import GenerationRequest, ModelProvider, ProviderError
 from agent_runner.providers import (
+    TEMPERATURE_UNSUPPORTED_MODELS,
     _post_chat_completion,
     validated_metadata,
 )
@@ -231,12 +232,15 @@ class OpenAiCompatibleAdapter(Adapter):
         timeout: int = 300,
         endpoint: str | None = None,
         *,
-        temperature: float = 0,
+        temperature: float | None = 0,
         seed: int | None = None,
         reasoning_enabled: bool | None = None,
         reasoning_effort: str | None = None,
     ):
         super().__init__(model, timeout)
+        if self.provider == "openrouter" and model in TEMPERATURE_UNSUPPORTED_MODELS:
+            # Record and send what the model accepts: no temperature at all.
+            temperature = None
         if endpoint:
             self.endpoint = endpoint
         if reasoning_effort is not None and reasoning_enabled is False:
@@ -253,12 +257,13 @@ class OpenAiCompatibleAdapter(Adapter):
         return {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
     def _payload(self, prompt: str) -> dict[str, Any]:
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": self.temperature,
             "max_tokens": int(os.environ.get("EVALUATOR_MAX_TOKENS", "100000")),
         }
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
         if self.seed is not None:
             payload["seed"] = self.seed
         if self.reasoning_effort is not None:
@@ -276,7 +281,9 @@ class OpenAiCompatibleAdapter(Adapter):
             "reasoning_enabled": self.reasoning_enabled,
             "reasoning_effort": self.reasoning_effort,
             "disclosure": (
-                f"The evaluator sends temperature={self.temperature} and {seed_disclosure}; "
+                f"The evaluator sends "
+                f"{'no temperature' if self.temperature is None else f'temperature={self.temperature}'} "
+                f"and {seed_disclosure}; "
                 f"reasoning is {'provider-default' if self.reasoning_enabled is None else self.reasoning_enabled}"
                 f"{'' if self.reasoning_effort is None else f' at {self.reasoning_effort} effort'}; "
                 "exact reproducibility is not guaranteed, "
@@ -477,7 +484,8 @@ def production_adapter_for(
         else reasoning_effort if provider == "openrouter" else None
     )
     controls = {
-        "temperature": resolved_temperature if provider == "openrouter" else None,
+        # The provider records the temperature it sends, which is null for a model that accepts none.
+        "temperature": info.get("temperature") if provider == "openrouter" else None,
         "seed": None,
         "max_tokens": max_tokens if provider == "openrouter" else None,
         "reasoning_enabled": effective_reasoning_enabled,
