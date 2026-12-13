@@ -529,6 +529,15 @@ def public_audit(report: dict[str, Any]) -> dict[str, Any]:
             "citation_threshold": report["citation_threshold"]}
 
 
+def _finite_number(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # an integer too large to be a float
+        return False
+
+
 def producing_provider(state: VerifiedRun) -> ModelProvider:
     """Return the model that wrote the briefing, bounded for one repair call.
 
@@ -542,7 +551,7 @@ def producing_provider(state: VerifiedRun) -> ModelProvider:
     model, temperature = info.get("model"), info.get("temperature", ...)
     enabled, effort = info.get("reasoning_enabled", ...), info.get("reasoning_effort", ...)
     if (not isinstance(model, str) or not model
-            or not (temperature is None or (type(temperature) in (int, float) and math.isfinite(temperature)))
+            or not (temperature is None or _finite_number(temperature))
             or not (enabled is None or type(enabled) is bool)
             or not (effort is None or isinstance(effort, str))):
         raise ValueError("semantic repair found a malformed producing provider in the run manifest")

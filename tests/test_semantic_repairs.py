@@ -680,7 +680,7 @@ class ProducingProviderTests(unittest.TestCase):
 
     def test_non_finite_temperature_is_rejected(self):
         state = self._state(openrouter_info())
-        for value in (float('nan'), float('inf'), float('-inf')):
+        for value in (float('nan'), float('inf'), float('-inf'), 10 ** 400):
             with self.subTest(temperature=value), self.assertRaises(ValueError):
                 producing_provider(replace(state, manifest={**state.manifest,
                                                             'provider': openrouter_info(temperature=value)}))
