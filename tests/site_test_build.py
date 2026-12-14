@@ -851,7 +851,7 @@ class BuildSiteTests(unittest.TestCase):
             self.assertIn("Automated repair actions (1)", restored_report)
             self.assertIn("topics.US News[3]", restored_report)
 
-    def test_status_chip_contract_checks_passed_for_clean_ready_entry(self) -> None:
+    def test_status_chip_distinguishes_passed_checks_from_missing_review(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             briefings = root / "briefings"
@@ -863,8 +863,9 @@ class BuildSiteTests(unittest.TestCase):
 
             index = (root / "site/index.html").read_text(encoding="utf-8")
             self.assertIn("status-chip", index)
-            self.assertIn('<p class="status-chip status-ok"><a href="reports/2026-08-20.html">'
-                          "✓ Passed publication checks · All sources healthy</a></p>", index)
+            self.assertIn('<p class="status-chip status-warn"><a href="reports/2026-08-20.html">'
+                          "⚠ Passed publication checks · No automated review recorded · All sources healthy</a></p>",
+                          index)
             self.assertIn("reports/2026-08-20.html", index)
             self.assertNotIn("Checker verdict:", index)
             self.assertNotIn("Corpus health:", index)
@@ -1031,7 +1032,9 @@ class BuildSiteTests(unittest.TestCase):
             # Without the verified per-source record, the label admits the
             # reason is unknown rather than guessing failed or empty.
             self.assertIn('<p class="status-chip status-warn"><a href="reports/2026-08-20.html">'
-                          "⚠ Passed publication checks · Some sources had problems</a></p>", index)
+                          "⚠ Passed publication checks · No automated review recorded · "
+                          "Some sources had problems</a></p>",
+                          index)
             report = (root / "site/reports/2026-08-20.html").read_text(encoding="utf-8")
             self.assertIn("Sources: <a href=\"#sources\">Some sources had problems</a>", report)
             self.assertIn("<strong>r/cursor</strong> (subreddit) reason not recorded", report)
@@ -2740,6 +2743,52 @@ class _LayoutScan(HTMLParser):
 
 
 class ReaderFacingReportTests(unittest.TestCase):
+    def assert_review_header(self, page: str) -> None:
+        description = "how much automated review was completed and what changed before publication"
+        self.assertIn(description, _between(page, '<header class="site-header">', "</header>"))
+        for tag in ('name="description"', 'property="og:description"'):
+            self.assertIn(description, _between(page, f"<meta {tag}", ">"))
+        self.assertNotIn("reviews each story", page)
+        self.assertNotIn("scores each story", page)
+
+    def test_review_coverage_with_no_flags_on_complete_and_partial_days(self) -> None:
+        from functools import partial
+
+        from agent_runner.jev_review import review_run
+        from agent_runner.semantic_repairs import daily_semantic_review
+        from prepare_publication import prepare_publication
+        from tests.test_semantic_repairs import Judge, make_run
+
+        for incomplete in (False, True):
+            with self.subTest(incomplete=incomplete), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                run, _ = make_run(root)
+                # Omit duplicate checks to exercise a real incomplete review with no flags.
+                review = partial(review_run, max_pairs=0) if incomplete else review_run
+                with patch("agent_runner.semantic_repairs.review_run", review):
+                    daily_semantic_review(run, root / "jev-review", judge=Judge("never flagged"))
+                (root / "fallback-log.json").write_text(json.dumps({"status": "ready", "selected_run_dir": "run"}))
+                prepare_publication(root, root / "input.json", root / "public", date(2026, 9, 30))
+                site = root / "site"
+                build_site(root / "public", site)
+                index = (site / "index.html").read_text(encoding="utf-8")
+                report = (site / "reports/2026-09-30.html").read_text(encoding="utf-8")
+                for page in (index, report, (site / "metrics.html").read_text(encoding="utf-8")):
+                    self.assert_review_header(page)
+                self.assertIn("If review is incomplete or unavailable", index)
+                chip = _text(_between(index, '<p class="status-chip', "</p>"))
+                decision = _text(_between(report, '<p class="decision">', "</p>"))
+                if incomplete:
+                    self.assertIn("⚠ Passed publication checks · Automated review incomplete", chip)
+                    self.assertIn("Automated review did not finish", decision)
+                    self.assertIn("Initial review: <strong>partial</strong>", report)
+                    self.assertNotIn("checked all", report)
+                    self.assertNotIn("Automated review confirmed no problems", report)
+                else:
+                    self.assertNotIn("review incomplete", chip)
+                    self.assertIn("Automated review checked all 22 stories and flagged none", decision)
+                    self.assertIn("Initial review: <strong>complete</strong>", report)
+
     def test_live_retained_original_states_the_decision_in_one_sentence(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             site = _build_from_entries(Path(directory), [_live_entry("2026-10-13")])
@@ -2865,7 +2914,9 @@ class ReaderFacingReportTests(unittest.TestCase):
             self.assertIn("No automated story review was recorded for this day.</p></section>", report)
             self.assertIn("Historical publication decision and phase records unavailable", report)
             label = "Some sources had problems"
-            self.assertIn(f"⚠ Passed publication checks · {label}</a></p>", index)
+            self.assert_review_header(index)
+            self.assert_review_header(report)
+            self.assertIn(f"⚠ Passed publication checks · No automated review recorded · {label}</a></p>", index)
             panel = _between(index, '<section class="run-notes"', "</section>")
             self.assertIn(f"resolved inside the frozen corpus. {label}.</p>", panel)
             # Without verified reasons, the footer's own source lists stay visible.
