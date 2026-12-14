@@ -2241,8 +2241,12 @@ def _repair_outcome(entry: BriefingEntry) -> str:
         return (f"partially applied; published for {_count_label(applied, 'story')} "
                 f"and withheld from {_count_label(rejected, 'story')}{because}.")
     if rejected or failed:
-        kept = rejected or failed
-        return (f"{'rejected' if rejected else 'failed'}; {_count_label(kept, 'story')} "
+        # A retained round can reject one story's prose and fail another's; name both.
+        outcomes = [(label, n) for label, n in (("rejected", rejected), ("failed", failed)) if n]
+        verdict = outcomes[0][0] if len(outcomes) == 1 else " and ".join(
+            f"{label} for {_count_label(n, 'story')}" for label, n in outcomes)
+        kept = rejected + failed
+        return (f"{verdict}; {_count_label(kept, 'story')} "
                 f"kept {'its' if kept == 1 else 'their'} original prose{because}.")
     return f"not applied{because}."
 
