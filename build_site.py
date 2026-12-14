@@ -78,9 +78,9 @@ PUBLICATION_RANK = {"ready": 2, "review_required": 1}
 PROJECT_URL = "https://github.com/elanthus/news-briefing"
 SITE_URL = "https://elanthus.github.io/news-briefing/"
 PROJECT_DESCRIPTION = (
-    "A daily news briefing written by a language model inside limits that code enforces. "
-    "Every citation resolves to a frozen corpus, and a second model reviews each story "
-    "against its evidence before publication."
+    "A language model writes this daily briefing. Code links each citation to a collected source. "
+    "Each edition includes an integrity report showing how much automated review was completed "
+    "and what changed before publication."
 )
 ASSET_SOURCE_DIR = Path(__file__).resolve().parent / "docs" / "images"
 # Published asset name -> source file under docs/images. Every page links the
@@ -1405,6 +1405,10 @@ def _status_chip(entry: BriefingEntry) -> str:
         if entry.advisory_findings:
             n = len(entry.advisory_findings)
             warnings.append(f"{n} advisory {'note' if n == 1 else 'notes'}")
+        if entry.semantic_audit is None:
+            warnings.append("No automated review recorded")
+        elif not _review_complete(entry):
+            warnings.append("Automated review incomplete")
         warn = repaired or bool(warnings) or coverage.state != "healthy"
         glyph, tone = ("⚠", "status-warn") if warn else ("✓", "status-ok")
         parts = [label, *warnings, coverage.label]
@@ -1484,11 +1488,9 @@ def _entry_body(entry: BriefingEntry) -> str:
 
 
 _PIPELINE_ALT = (
-    "Pipeline diagram. Code fetches a frozen corpus; a model selects citation handles; code "
-    "validates them and freezes the evidence; the model writes prose from that evidence; code "
-    "gates the candidate and records its disposition. A ready briefing gets a Jev review, "
-    "isolated flag confirmation, one bounded repair, and a follow-up review before the site "
-    "and integrity report deploy."
+    "Pipeline diagram. A model selects stories and writes from the evidence that code freezes "
+    "for each selection. After publication checks pass, the pipeline requests automated review. "
+    "Confirmed flags can lead to repairs. Only repairs that pass follow-up checks are published."
 )
 _ABOUT_LINKS = (
     (f"{PROJECT_URL}#readme", "Project README"),
@@ -1503,8 +1505,8 @@ _ABOUT_LINKS = (
 def _about_section(entry: BriefingEntry | None) -> str:
     """Explain the pipeline to a first-time reader, with the day's report link."""
     report = (
-        f' The <a href="reports/{html.escape(entry.slug)}.html">integrity report</a> for this '
-        "day records every decision, change, and cost."
+        f' See this day’s <a href="reports/{html.escape(entry.slug)}.html">integrity report</a> '
+        "for review coverage and published changes."
         if entry is not None else ""
     )
     items = "".join(f'<li><a href="{href}">{label}</a></li>' for href, label in _ABOUT_LINKS)
@@ -1516,10 +1518,11 @@ def _about_section(entry: BriefingEntry | None) -> str:
         "Code validates every handle, freezes the evidence behind each story, and the model "
         "writes its summaries from that evidence alone. Code then expands the handles back to "
         "their stored destinations, so no link can point outside the corpus.</p>"
-        "<p>Before publication, Jev, a decision model served through OpenRouter, scores each "
-        "story against its frozen excerpts and returns probabilities rather than prose. A "
-        "confirmed flag can trigger one bounded repair, which is reviewed again before it "
-        f"replaces the original.{report}</p>"
+        "<p>Before publication, the pipeline asks Jev, a decision model served through OpenRouter, "
+        "to check stories against their source excerpts. A second model rechecks flagged issues. "
+        "A confirmed issue can trigger a revision, which must pass further checks before publication. "
+        "If review is incomplete or unavailable, the original briefing can still be published."
+        f"{report}</p>"
         f'<img class="pipeline" src="pipeline.svg" alt="{html.escape(_PIPELINE_ALT)}" '
         'width="1200" height="520" loading="lazy">'
         f'<ul class="about-links">{items}</ul>'
