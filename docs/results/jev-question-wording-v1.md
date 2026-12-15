@@ -37,7 +37,7 @@ The first two cards describe the questions and what the cutoffs do.
 | Field | Value |
 |---|---|
 | Protocol | [`jev-question-wording-v1.json`](../../evaluator/protocols/jev-question-wording-v1.json), frozen and authorized 2026-12-15T03:59:07Z, after the dry run and before the measured runs |
-| Source | The harness, the client change, the frozen protocol, and this card were committed together, after the runs. The protocol records the SHA-256 of each code file that ran, and those files are unchanged in that commit. The protocol's note names the branch head at the freeze as `937983d`, the second study's publication commit; rebasing the branch onto `main` before publication gave that commit a new id. A later commit changed how the harness compares a score with a cutoff stored as an integer, so the recorded harness hash describes the commit before it. The analysis regenerates byte for byte with the changed harness. |
+| Source | The harness, the client change, the frozen protocol, and this card were committed together, after the runs. The protocol records the SHA-256 of each code file that ran, and those files are unchanged in that commit. The protocol's note names the branch head at the freeze as `937983d`, the second study's publication commit; rebasing the branch onto `main` before publication gave that commit a new id. Later commits changed this harness and the second study's harness after review, so the recorded hashes of those two files describe the commit before them. The analysis regenerates byte for byte with the changed harnesses. |
 | Evaluation set | The second study's: 81 October control topics, 60 labeled supported and 21 labeled as a support problem, and the 180 planted versions of the 60 supported topics. Private; see below. |
 | Human labels | [`jev-sensitivity-v2-evaluation-labels.json`](../../evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json), frozen 2026-10-20 |
 | Questions | 3,618 for each reviewer: 18 question forms for each item, with each topic's headline-only questions asked once |
@@ -159,8 +159,9 @@ alarms.
 - **Liquid d1.3-ultra** acted on 1 to 4 of 21 labelled problems across the variants, and Jev on 2 to
   7. Liquid detected 59 or 60 of 60 planted strengthened claims under every variant, the most
   of any reviewer asked in batches.
-- **Decider 1.3** gained 1 to 4 labelled problems over Decider 1.2 in batches under each variant and
-  lost 1 in all. Its lowest p was 0.062, above the screen's 0.05.
+- **Decider 1.3** gained 1 to 4 labelled problems over Decider 1.2 in batches under each variant. It
+  lost one under `headline_separate` and none under the other three. Its lowest p was 0.062, above the
+  screen's 0.05.
 - **Decider 1.3 was not asked one question per request**, which is how the passing combination was
   asked and how the daily confirmation asks.
 
@@ -238,8 +239,13 @@ for the production wording, and this study repeats it: with that wording no revi
 phrases one question at a time, ranks a labelled problem above a clean control with probability
 0.80, against 0.67 with the production wording.
 
-The daily service cannot use this as it stands. Decider sees only the checks Jev flags at 0.8, and the
-passing cutoffs are near 0.2.
+The daily service cannot use this as it stands, for two reasons:
+
+- Decider sees only the checks Jev flags at 0.8, and the passing cutoffs are near 0.2.
+- A confirmed flag leads to a [prose repair](../jev-review.md) that keeps the original headline unless
+  the topic loses a source. A flag for a problem in a headline whose sources stay the same would
+  therefore have no repair to trigger. This matters most for the two variants that ask about the
+  headline alone.
 
 This protocol authorizes no production change. A wording, model, cutoff, or request shape reaches the
 daily service only through a separate reviewed commit that cites a confirming study.
@@ -296,6 +302,11 @@ python3 -S -m evaluator.jev_question_wording analyze \
   second called 2 of 11 supported controls a problem. Three items await adjudication, and who the
   second reviewer was is not yet recorded. This analysis uses the October labels. A variant that acts
   on an unlabeled problem is charged a false alarm.
+- **The harness cannot rerun this analysis with later labels.** The protocol says that if a later labels
+  file is frozen, the analysis is run again on the same scores. The harness refuses that: it holds the
+  labels file to the hash the protocol names, and it requires labels frozen before each run started.
+  The protocol is frozen and keeps its sentence. An analysis with adjudicated labels needs a new
+  protocol and is a separate result, by labels that were not frozen before the scores existed.
 - **23 comparisons were made without correction.** The two that passed would survive a Bonferroni
   correction; the near misses would not.
 - **Batches against single requests was reported, not screened.** The protocol lists it as a reported

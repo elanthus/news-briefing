@@ -37,7 +37,7 @@ also at least 0.8. Only a confirmed flag can trigger a repair. The first card de
 | Field | Value |
 |---|---|
 | Protocol | [`jev-sensitivity-v2.json`](../../evaluator/protocols/jev-sensitivity-v2.json), frozen and authorized 2026-12-15T01:24:37Z, after the dry run and before both measured runs |
-| Source commit | The commit titled "Draft the second Jev sensitivity study: score both reviewers on every check" holds the harness, rubrics, client, and importer at the hashes the protocol pins. It was `3ef74b8` when the runs were made; rebasing the branch onto `main` before publication gave it a new id. The frozen protocol was committed afterwards, with this card. |
+| Source commit | The commit titled "Draft the second Jev sensitivity study: score both reviewers on every check" holds the harness, rubrics, client, and importer at the hashes the protocol pins. It was `3ef74b8` when the runs were made; rebasing the branch onto `main` before publication gave it a new id. The frozen protocol was committed afterwards, with this card. Later commits changed the harness and the importer after review; the analysis regenerates byte for byte with the changed harness. |
 | Development set | [`jev-sensitivity-seeds.json`](../../evaluator/fixtures/jev-sensitivity-seeds.json), the first study's fixture: 60 measured topics from 2026-08-17 and 2026-08-18, 720 checks |
 | Evaluation set | 81 control topics from 27 report dates, 2026-09-18 to 2026-10-15, with 243 seeded versions: 972 checks. Private; see below. |
 | Human labels | [`jev-sensitivity-v2-evaluation-labels.json`](../../evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json), frozen 2026-10-20, before this protocol existed |
@@ -137,8 +137,14 @@ How to read it:
 
 ### Routing uncertain items to a person
 
-Items a rule acts on at its repair cutoffs go to repair. Items it acts on only at its looser person
-cutoffs go to a person. The rest pass.
+Items a rule acts on at its repair cutoffs go to repair. Items it acts on only at its person cutoffs go
+to a person. The rest pass.
+
+Each budget bounds its own cutoffs on the development controls. Nothing requires the repair cutoffs to
+be the stricter ones, and an item that meets the repair cutoffs goes to repair whether or not it meets
+the person cutoffs. Repair and person items together are therefore not bounded by the person budget.
+For the three rules in the table every person cutoff is at or below the repair cutoff. For the two
+per-check configurations, tuning chose a repair cutoff for reversed claims below the person cutoff.
 
 | Rule | Group | Repair | Person | Pass |
 |---|---|---:|---:|---:|
