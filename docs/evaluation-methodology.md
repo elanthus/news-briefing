@@ -329,6 +329,11 @@ The [Jev plus Decider sensitivity study](results/jev-sensitivity-v1.md) measured
 After Decider confirmation it missed 14/60 planted unsupported claims, 43/60 strengthened claims, and 20/60 reversed claims, and confirmed a flag on 0/60 untouched controls.
 These rates describe planted single-claim edits, not the review's miss rate on real briefing errors.
 
+The [second sensitivity study](results/jev-sensitivity-v2.md) had both reviewers score every check and tuned each decision rule's cutoffs on the August dates under a fixed false-alarm budget.
+On later October dates, Decider alone at a cutoff of 0.45 detected 56/60 planted strengthened claims and acted on 0/60 controls a person had labeled supported.
+No rule that uses Decider acted on any of the 21 October controls a person had labeled as a support problem; Jev alone acted on 1 to 4.
+Detection of planted edits therefore does not measure detection of real errors, and the study authorizes no production change.
+
 ## Unverified machine grounding monitor
 
 The scheduled monitor was retired on October 10, 2026.

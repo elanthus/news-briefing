@@ -569,5 +569,33 @@ class DraftProtocolTests(unittest.TestCase):
                                 cost_ceiling_usd=1.0)
 
 
+class PublishedAnalysisTests(unittest.TestCase):
+    EVIDENCE = Path(__file__).parents[2] / "docs" / "results" / "jev-sensitivity-v2-evidence"
+    PROTOCOL = PROTOCOLS / "jev-sensitivity-v2.json"
+
+    def test_bundle_matches_its_checksums_and_the_frozen_protocol(self) -> None:
+        for line in (self.EVIDENCE / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+            digest, name = line.split("  ")
+            with self.subTest(file=name):
+                self.assertEqual(hashlib.sha256((self.EVIDENCE / name).read_bytes()).hexdigest(), digest)
+        analysis = json.loads((self.EVIDENCE / "analysis.json").read_text(encoding="utf-8"))
+        protocol = load_protocol(self.PROTOCOL)
+        self.assertEqual(analysis["protocol_sha256"], hashlib.sha256(self.PROTOCOL.read_bytes()).hexdigest())
+        self.assertEqual(protocol["status"], "frozen_for_run")
+        for role in ("development", "evaluation"):
+            self.assertEqual(analysis[role]["fixture_sha256"], protocol["fixtures"][role]["sha256"])
+        # The committed labels are the ones the analysis counted.
+        labels = json.loads((SEEDS.parent / "jev-sensitivity-v2-evaluation-labels.json").read_text(encoding="utf-8"))
+        self.assertEqual(labels["fixture_sha256"], analysis["evaluation"]["fixture_sha256"])
+        clean = sum(row["support"] == "supported" for row in labels["labels"])
+        self.assertEqual((len(labels["labels"]), clean),
+                         (analysis["evaluation"]["controls"], analysis["evaluation"]["clean_controls"]))
+        self.assertEqual(set(analysis["configurations"]), set(CONFIGURATIONS))
+
+    def test_committed_summary_regenerates_from_the_committed_analysis(self) -> None:
+        analysis = json.loads((self.EVIDENCE / "analysis.json").read_text(encoding="utf-8"))
+        self.assertEqual(markdown_summary(analysis), (self.EVIDENCE / "summary.md").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

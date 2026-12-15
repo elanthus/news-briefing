@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "protocol_id": "jev-sensitivity-v2",
-  "status": "draft_pending_freeze",
-  "frozen_at": null,
-  "status_note": "Draft for owner review. Not frozen and not authorized: no measured call may run. Every value the freeze needs is filled in as a proposal. Three steps remain, in order, and each is the owner's. First, approve the seeded edits; a corrected edit means rebuilding the fixture and labels file and recording their hashes here again. Second, authorize the dry run. Third, with no change since to either fixture or to a file under code, set status to frozen_for_run and fill frozen_at and the authorization record. Authorizing confirms the false-alarm budgets, the threshold grid, the tuning objective, and the cost ceilings as written. Null marks a value only the owner supplies.",
+  "status": "frozen_for_run",
+  "frozen_at": "2026-12-15T01:24:37Z",
+  "status_note": "Frozen and authorized at 2026-12-15T01:24:37Z, after a complete dry run of 40 calls on the development fixture's three dry-run topics and with no change since to either fixture or to a file under code. The fixture and code hashes are the record of the measured runs. The owner instructed the run in chat without recording a review of the seeded edits or a correction to them, so they ran as the session model wrote them.",
   "objective": "Decide whether Decider confirmation earns its place in the daily prose-support review, and at which cutoffs. Score every seeded and control item with both reviewers, tune each decision rule's cutoffs on the August development dates under a fixed false-alarm budget, and report on the later October dates, at those cutoffs: false alarms on controls a person labeled supported, detection of seeded unsupported, strengthened, and reversed claims, and detection of the real support problems people found. Also report how many items a middle band would send to a person.",
   "predecessor": {
     "protocol": "evaluator/protocols/jev-sensitivity-v1.json",
@@ -48,8 +48,8 @@
       },
       "not_imported": "Three supplement controls from 2026-10-01 (two supported, one strengthened). Today's run verifier refuses that run because a recorded excerpt of another, excluded topic holds a destination the current projection redacts. No check was relaxed to admit them.",
       "privacy": "The topics are private daily-archive material. The fixture, score files, and edits stay under .news-briefing/ and are not committed. The labels file holds item ids and labels only and is committed at evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json, with the analysis and the hashes.",
-      "seeded_edits": "One unsupported (one appended sentence), one strengthened (one replacement), and one reversed (one replacement) edit per topic, 243 in all, following the v1 convention. Headlines and evidence are unchanged. The session model wrote them on 2026-12-14 from each topic's briefing text and excerpts, without seeing the human labels and before any score was collected. They await owner review: .news-briefing/jev-sensitivity-v2/edits-review.md lists each one. A corrected edit changes the fixture, so the fixture and labels files are rebuilt and the hashes here are recorded again before the protocol is frozen.",
-      "seeded_edits_review": "pending_owner_review",
+      "seeded_edits": "One unsupported (one appended sentence), one strengthened (one replacement), and one reversed (one replacement) edit per topic, 243 in all, following the v1 convention. Headlines and evidence are unchanged. The session model wrote them on 2026-12-14 from each topic's briefing text and excerpts, without seeing the human labels and before any score was collected. The owner was given .news-briefing/jev-sensitivity-v2/edits-review.md, which lists each one, and instructed the run on 2026-12-14 (local date) without recording a review or a correction. They ran as written.",
+      "seeded_edits_review": "no_review_recorded",
       "inputs_sha256": {
         "october-topics.json": "fa2d3d1be58f833c0dc3fc9524d65536d5178767ab8e24a25f94b75e705fdd10",
         "edits.json": "be4afef2d9cb06d48a0b0756d3c26f9f80254636234da6674fcad44cca5a11eb"
@@ -72,7 +72,7 @@
     "label_rubric_sha256": "ca4a133095eb24671f302aca8168f83278f454c9276a2d57a422459693202fbe",
     "october_import": "evaluator/jev_sensitivity_october.py",
     "october_import_sha256": "c8f288c2b25291f4af621c19db6053a0bf58a277505ea4f7011c03a711a9de98",
-    "note": "Recorded on 2026-12-14 for the freeze. A change to any of these files before the freeze means recording its hash again. As in the first study, the hashes are the record of what ran; the harness does not check them."
+    "note": "Recorded on 2026-12-14 and unchanged at the freeze. As in the first study, the hashes are the record of what ran; the harness does not check them."
   },
   "models": [
     {
@@ -108,7 +108,7 @@
       "repair": 0.05,
       "person": 0.15
     },
-    "false_alarm_budget_note": "Proposed on 2026-12-14; the owner confirms them by authorizing the protocol. A budget is the largest share of development controls a rule may act on while its cutoffs are chosen. The allowed count is floor(budget * development controls): 3 of 60 for repair and 9 of 60 for a person. Development controls are unverified, so a real problem among them counts against the budget. That can only make the chosen cutoffs stricter. The false-alarm rate that is reported is measured on the evaluation controls a person labeled supported.",
+    "false_alarm_budget_note": "Proposed by the session model on 2026-12-14 and confirmed by the owner's authorization. A budget is the largest share of development controls a rule may act on while its cutoffs are chosen. The allowed count is floor(budget * development controls): 3 of 60 for repair and 9 of 60 for a person. Development controls are unverified, so a real problem among them counts against the budget. That can only make the chosen cutoffs stricter. The false-alarm rate that is reported is measured on the evaluation controls a person labeled supported.",
     "false_alarm_budget_reasons": [
       "Repair, 0.05: a repair rewrites published prose with no person in the loop. At about 22 stories a day, 5 percent is about one needless repair a day. In the first study Jev alone at 0.8 acted on 4 of 60 development controls and the production rule on none. Three allowed sits between them: Jev alone has to tighten to fit, and no rule is chosen by a single control, as it would be with none allowed.",
       "Person, 0.15: the cost is a person's time, not a wrong rewrite. At about 22 stories a day, 15 percent is about three needless reviews a day."
@@ -129,7 +129,7 @@
       0.9,
       0.95
     ],
-    "threshold_grid_note": "Proposed on 2026-12-14. Fourteen cutoffs from 0.3 to 0.95 in steps of 0.05, which include the production cutoff 0.8. A finer grid would add free choices that 60 development controls cannot tell apart.",
+    "threshold_grid_note": "Proposed by the session model on 2026-12-14 and confirmed by the owner's authorization. Fourteen cutoffs from 0.3 to 0.95 in steps of 0.05, which include the production cutoff 0.8. A finer grid would add free choices that 60 development controls cannot tell apart.",
     "rules": {
       "jev_alone": "Act when any check's Jev probability reaches its cutoff.",
       "decider_alone": "Act when any check's Decider probability reaches its cutoff.",
@@ -159,6 +159,7 @@
     "decision_scope": "This protocol authorizes no production change. A cutoff, rule, or human-review route reaches the daily service only through a separate reviewed commit that cites these results.",
     "known_limits": [
       "The seeded edits are planted by a model, one claim per item. They are not drawn from real briefing errors. The 21 labelled problems are real but few, so their detection rate has a wide interval.",
+      "The session model wrote all 243 seeded edits and no person's review of them is recorded. Some strengthened edits change a number sharply and could fairly be read as reversals, which would understate strengthened detection.",
       "54 of the 81 labels come from one reviewer. Where two reviewers overlapped in the October study they agreed on support for 28 of 45 versions.",
       "60 clean controls cannot fix a false-alarm rate precisely: no false alarm among 60 still allows a rate near 6 percent.",
       "The budget is counted on unverified development controls from two August news days. The rate realized on the October dates can differ and is reported with its interval.",
@@ -170,9 +171,9 @@
     ]
   },
   "authorization": {
-    "authorized_at": null,
-    "authorized_by": null,
-    "approved_plan": null,
+    "authorized_at": "2026-12-15T01:24:37Z",
+    "authorized_by": "repository owner, written instruction in chat on 2026-12-14 (local date) to run the evaluation, given after the session listed the proposed budgets, grid, tuning objective, cost ceilings, and remaining steps",
+    "approved_plan": "Dry run, then one measured run on the 60 development topics and one on the 81 October evaluation topics, each scoring every prose-support check with both reviewers, then the analysis. USD 1.00 total ceiling; per-run ceilings as listed. Failed calls count as USD 0 and intermittent network failures are retried, both by the owner's instruction.",
     "total_openrouter_cost_ceiling_usd": 1.0,
     "unknown_cost_rule": "a call without reported cost stops all further calls; its answer is kept",
     "failed_call_rule": "A call that fails counts as USD 0 toward every ceiling: the provider reported no cost for it. A call that failed in transit may still have been billed, so the reported cost can understate the provider's charge by at most the cost of the failed calls. Each score file records every attempt and counts the failed ones in failed_calls.",
