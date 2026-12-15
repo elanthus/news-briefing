@@ -9,6 +9,7 @@ Jev, Decider, and the repair model all use `OPENROUTER_API_KEY`.
 Jev uses OpenRouter's Decisions API with `typesafe/jev-1.14`.
 Decider uses the same API with `perplexity/pplx-decider-v1.2`.
 Both slugs are pinned releases, not the `~latest` aliases, so a judge change is a reviewed commit.
+The client also accepts two candidates that only evaluator studies call, `liquid/d1.3-ultra` and `perplexity/pplx-decider-v1.3:free`; the [question-wording study](results/jev-question-wording-v1.md) measured them, and the daily review does not use them.
 The client refuses a response that reports a different model than it requested.
 Neither model needs a vendor key or third-party Python package.
 Each returns probabilities, not prose or free-text rationales.

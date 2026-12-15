@@ -19,7 +19,12 @@ from agent_runner.providers import open_validated_url, validated_metadata
 JEV_MODEL = "typesafe/jev-1.14"
 # A different vendor's model answers isolated confirmations, so one judge's error is not repeated.
 DECIDER_MODEL = "perplexity/pplx-decider-v1.2"
-MODEL_LABELS = {JEV_MODEL: "Jev", DECIDER_MODEL: "Decider"}
+# Candidates an evaluator study may call. The daily review constructs only JEV_MODEL and DECIDER_MODEL.
+LIQUID_MODEL = "liquid/d1.3-ultra"
+# OpenRouter serves Decider 1.3 only as a free, rate-limited variant.
+DECIDER_V1_3_MODEL = "perplexity/pplx-decider-v1.3:free"
+MODEL_LABELS = {JEV_MODEL: "Jev", DECIDER_MODEL: "Decider", LIQUID_MODEL: "Liquid d1.3",
+                DECIDER_V1_3_MODEL: "Decider 1.3"}
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 MAX_REQUEST_BYTES = 24_000
 MAX_RESPONSE_BYTES = 128_000
@@ -108,9 +113,11 @@ class DecisionsClient:
         )
         tokens = {field: usage.get(field) for field in ("input_tokens", "output_tokens")}
         model = payload.get("model")
-        # OpenRouter echoes the requested slug plus the dated release it served.
-        if (not isinstance(model, str) or len(model) > 100
-                or re.fullmatch(re.escape(self.model) + r"(?:-[0-9]{8})?", model) is None):
+        # OpenRouter echoes the requested slug plus the dated release it served. A requested variant such
+        # as ":free" selects an endpoint of that release; the echo observed on 2026-12-14 omits it.
+        slug, colon, variant = self.model.partition(":")
+        served = re.escape(slug) + r"(?:-[0-9]{8})?" + (f"(?:{re.escape(colon + variant)})?" if variant else "")
+        if not isinstance(model, str) or len(model) > 100 or re.fullmatch(served, model) is None:
             raise ProviderError(f"{label} returned an unexpected model", transient=False)
         return {"probabilities": probabilities, "model": model, "cost_usd": cost,
                 "provider_request_id": request_id,

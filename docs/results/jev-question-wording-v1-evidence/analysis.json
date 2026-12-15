@@ -1,0 +1,5260 @@
+{
+  "alpha": 0.05,
+  "baseline": "production",
+  "false_alarms_allowed": [
+    0,
+    3,
+    9
+  ],
+  "fixture_sha256": "4ea513be5433241f246b432809f23be8014035566f86ac8ace13b7ded5bef080",
+  "items": {
+    "clean_control": 60,
+    "labelled_problem": 21,
+    "reversed": 60,
+    "strengthened": 60,
+    "unsupported": 60
+  },
+  "labels_sha256": "a335a56e9721303d6d6f09d6326172b0cb0b067c8ae68073ab135a3bcf0c663b",
+  "max_seeded_loss": 3,
+  "primary_false_alarms_allowed": 3,
+  "production_cutoff": 0.8,
+  "protocol_id": "jev-question-wording-v1",
+  "protocol_sha256": "bf9f6656ae7511de715951a020ba0886a41cb52e444620d09b35937da6fabdc7",
+  "reviewers": {
+    "decider": {
+      "compared_with": null,
+      "model": "perplexity/pplx-decider-v1.2",
+      "shape": "batched"
+    },
+    "decider_alone": {
+      "compared_with": null,
+      "model": "perplexity/pplx-decider-v1.2",
+      "shape": "alone"
+    },
+    "decider_v1_3": {
+      "compared_with": "decider",
+      "model": "perplexity/pplx-decider-v1.3:free",
+      "shape": "batched"
+    },
+    "jev": {
+      "compared_with": null,
+      "model": "typesafe/jev-1.14",
+      "shape": "batched"
+    },
+    "liquid": {
+      "compared_with": "jev",
+      "model": "liquid/d1.3-ultra",
+      "shape": "batched"
+    }
+  },
+  "schema_version": 1,
+  "scores_sha256": {
+    "decider": "08c80128a2079c4e0ddc8b83cdca79f8b098c52fceb2152bb77b9364f7a53957",
+    "decider_alone": "68d8a118820be29b80335553876e66fbef8574ce5ae2f045b9a86ff38517167e",
+    "decider_v1_3": "124dcc665871598c2ab034c70912bde6306ba1d0d385241f02db0966d5174bf1",
+    "jev": "6eba65170146df371d2d6eb65230088ff6162da8290c7b317cdda695064f7a77",
+    "liquid": "adbc5aba753fb0c3cf10764603c9ef22b93b69183cc7305937bdb939e85d1e8d"
+  },
+  "variants": {
+    "headline_separate": {
+      "parts": [
+        "headline",
+        "prose"
+      ],
+      "reviewers": {
+        "decider": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.026228698724506214,
+                0.1592535731319717
+              ],
+              "rate": 0.06666666666666667,
+              "successes": 4,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9965746340840426,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.30064278558341617,
+                    0.5427191897735989
+                  ],
+                  "rate": 0.4166666666666667,
+                  "successes": 25,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.04664283447388416,
+                    0.20149464723978772
+                  ],
+                  "rate": 0.1,
+                  "successes": 6,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.17132640003280553,
+                    0.39008713096683645
+                  ],
+                  "rate": 0.26666666666666666,
+                  "successes": 16,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -1,
+                  "strengthened": 1,
+                  "unsupported": 7
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.9121231796825148,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6821819419437211,
+                    0.8817149467710251
+                  ],
+                  "rate": 0.8,
+                  "successes": 48,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 1,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.75,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": -4,
+                  "unsupported": -2
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.6102511585835918,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 17,
+                  "only_reference": 2,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": -2
+                }
+              }
+            }
+          },
+          "separation": 0.5634920634920635
+        },
+        "decider_alone": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.5749129205308552,
+                  0.8010183386123089
+                ],
+                "rate": 0.7,
+                "successes": 42,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.28948780804017116,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 20,
+                  "only_reference": 1,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 1,
+                  "unsupported": 0
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.20826225952809121,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 18,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": -1,
+                  "unsupported": 0
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.13431794882191367,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 4,
+                  "neither": 10,
+                  "only_reference": 5,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.9375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.6444444444444445
+        },
+        "decider_v1_3": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.04664283447388416,
+                0.20149464723978772
+              ],
+              "rate": 0.1,
+              "successes": 6,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.10628013022636465,
+                0.4509117368295076
+              ],
+              "rate": 0.23809523809523808,
+              "successes": 5,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9844124972050877,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.3309365440675524,
+                    0.5750806411466566
+                  ],
+                  "rate": 0.45,
+                  "successes": 27,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.19898166138769108,
+                    0.42508707946914487
+                  ],
+                  "rate": 0.3,
+                  "successes": 18,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.4736605349204075,
+                    0.7143050946511744
+                  ],
+                  "rate": 0.6,
+                  "successes": 36,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 2,
+                  "strengthened": 12,
+                  "unsupported": 20
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 3,
+                  "unsupported": 9
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.9026956645273403,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6099128690331636,
+                    0.8286735999671945
+                  ],
+                  "rate": 0.7333333333333333,
+                  "successes": 44,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 17,
+                  "only_reference": 1,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.3125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": -4,
+                  "unsupported": 0
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 17,
+                  "only_reference": 1,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": -3,
+                  "unsupported": -3
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.5964602328737488,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.20751011368564493,
+                  0.5912134622488425
+                ],
+                "rate": 0.38095238095238093,
+                "successes": 8,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 12,
+                  "only_reference": 1,
+                  "only_this": 7
+                },
+                "p_one_sided": 0.03515625,
+                "passes_screen": true,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 2,
+                  "unsupported": 2
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 11,
+                  "only_reference": 2,
+                  "only_this": 6
+                },
+                "p_one_sided": 0.14453125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": 3,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.6452380952380953
+        },
+        "jev": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7388541093022145,
+                  0.9190255941983225
+                ],
+                "rate": 0.85,
+                "successes": 51,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.6276792992295218,
+                  0.8422347746994333
+                ],
+                "rate": 0.75,
+                "successes": 45,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.7388541093022145,
+                  0.9190255941983225
+                ],
+                "rate": 0.85,
+                "successes": 51,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.04981012499725268,
+                0.34636060280620945
+              ],
+              "rate": 0.14285714285714285,
+              "successes": 3,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.96,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.009189319256197877,
+                    0.113637742743086
+                  ],
+                  "rate": 0.03333333333333333,
+                  "successes": 2,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.0029481597947862495,
+                    0.08855129727590061
+                  ],
+                  "rate": 0.016666666666666666,
+                  "successes": 1,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.0029481597947862495,
+                    0.08855129727590061
+                  ],
+                  "rate": 0.016666666666666666,
+                  "successes": 1,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -12,
+                  "strengthened": -13,
+                  "unsupported": -10
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.77,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7388541093022145,
+                    0.9190255941983225
+                  ],
+                  "rate": 0.85,
+                  "successes": 51,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6456372962239805,
+                    0.8556043826335717
+                  ],
+                  "rate": 0.7666666666666667,
+                  "successes": 46,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 17,
+                  "only_reference": 1,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": 2,
+                  "unsupported": 0
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.61,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7583484032350039,
+                    0.9308589051941303
+                  ],
+                  "rate": 0.8666666666666667,
+                  "successes": 52,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.17194752605083477,
+                  0.5462654802574476
+                ],
+                "rate": 0.3333333333333333,
+                "successes": 7,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 4,
+                  "neither": 12,
+                  "only_reference": 2,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": -2,
+                  "unsupported": -1
+                }
+              }
+            }
+          },
+          "separation": 0.6781746031746032
+        },
+        "liquid": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.6276792992295218,
+                  0.8422347746994333
+                ],
+                "rate": 0.75,
+                "successes": 45,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.7584888740439935,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.6821819419437211,
+                    0.8817149467710251
+                  ],
+                  "rate": 0.8,
+                  "successes": 48,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 57,
+                  "strengthened": 55,
+                  "unsupported": 47
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 9,
+                  "strengthened": 3,
+                  "unsupported": 10
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.6485485587248208,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8193105798166558,
+                    0.9638795433982692
+                  ],
+                  "rate": 0.9166666666666666,
+                  "successes": 55,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 17,
+                  "only_reference": 3,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.9375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 9,
+                  "strengthened": 14,
+                  "unsupported": 2
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 1,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.75,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 4,
+                  "strengthened": 1,
+                  "unsupported": 7
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.41416064268343433,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 12,
+                  "only_reference": 6,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.96484375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 3,
+                  "strengthened": 8,
+                  "unsupported": 2
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 16,
+                  "only_reference": 2,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 3
+                }
+              }
+            }
+          },
+          "separation": 0.6039682539682539
+        }
+      },
+      "wording": "production"
+    },
+    "phrase_level": {
+      "parts": [
+        "combined"
+      ],
+      "reviewers": {
+        "decider": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.026228698724506214,
+                0.1592535731319717
+              ],
+              "rate": 0.06666666666666667,
+              "successes": 4,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9884007413491814,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.6276792992295218,
+                    0.8422347746994333
+                  ],
+                  "rate": 0.75,
+                  "successes": 45,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.4089342702715789,
+                    0.6537209395856151
+                  ],
+                  "rate": 0.5333333333333333,
+                  "successes": 32,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.5749129205308552,
+                    0.8010183386123089
+                  ],
+                  "rate": 0.7,
+                  "successes": 42,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 19,
+                  "strengthened": 27,
+                  "unsupported": 33
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.8646199105778528,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 20,
+                  "only_reference": 1,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": 4,
+                  "unsupported": 5
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.39196719776465344,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.10628013022636465,
+                  0.4509117368295076
+                ],
+                "rate": 0.23809523809523808,
+                "successes": 5,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 14,
+                  "only_reference": 2,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 2,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.6166666666666667
+        },
+        "decider_alone": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.2678115291812834,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.20751011368564493,
+                  0.5912134622488425
+                ],
+                "rate": 0.38095238095238093,
+                "successes": 8,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 12,
+                  "only_reference": 1,
+                  "only_this": 8
+                },
+                "p_one_sided": 0.01953125,
+                "passes_screen": true,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 2,
+                  "unsupported": 0
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.20967173382186682,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.4087865377511576,
+                  0.7924898863143551
+                ],
+                "rate": 0.6190476190476191,
+                "successes": 13,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 8,
+                  "only_reference": 0,
+                  "only_this": 10
+                },
+                "p_one_sided": 0.0009765625,
+                "passes_screen": true,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.18725674630805483,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.4087865377511576,
+                  0.7924898863143551
+                ],
+                "rate": 0.6190476190476191,
+                "successes": 13,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 8,
+                  "neither": 7,
+                  "only_reference": 1,
+                  "only_this": 5
+                },
+                "p_one_sided": 0.109375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.8023809523809524
+        },
+        "decider_v1_3": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.13123044048190308,
+                0.33620027573194783
+              ],
+              "rate": 0.21666666666666667,
+              "successes": 13,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.3654655436930671,
+                0.7553003107462404
+              ],
+              "rate": 0.5714285714285714,
+              "successes": 12,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9893025186697861,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.10557796889197638,
+                    0.2991975374646805
+                  ],
+                  "rate": 0.18333333333333332,
+                  "successes": 11,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.2272926152352268,
+                    0.4594313354788031
+                  ],
+                  "rate": 0.3333333333333333,
+                  "successes": 20,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.34627906041438494,
+                    0.5910657297284211
+                  ],
+                  "rate": 0.4666666666666667,
+                  "successes": 28,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -34,
+                  "strengthened": -12,
+                  "unsupported": -14
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -16,
+                  "strengthened": 5,
+                  "unsupported": 1
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.930717413776374,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7583484032350039,
+                    0.9308589051941303
+                  ],
+                  "rate": 0.8666666666666667,
+                  "successes": 52,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 17,
+                  "only_reference": 0,
+                  "only_this": 4
+                },
+                "p_one_sided": 0.0625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -6,
+                  "strengthened": -3,
+                  "unsupported": -2
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 16,
+                  "only_reference": 1,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.3125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -6,
+                  "strengthened": 6,
+                  "unsupported": 2
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.8429011618760962,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.24469968925375957,
+                  0.6345344563069328
+                ],
+                "rate": 0.42857142857142855,
+                "successes": 9,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 9,
+                  "only_reference": 3,
+                  "only_this": 7
+                },
+                "p_one_sided": 0.171875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -2,
+                  "strengthened": -3,
+                  "unsupported": 0
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 10,
+                  "only_reference": 2,
+                  "only_this": 7
+                },
+                "p_one_sided": 0.08984375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -1,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.7365079365079366
+        },
+        "jev": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.10557796889197638,
+                0.2991975374646805
+              ],
+              "rate": 0.18333333333333332,
+              "successes": 11,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.2834400610153417,
+                0.6763046541715557
+              ],
+              "rate": 0.47619047619047616,
+              "successes": 10,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.96,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.04664283447388416,
+                    0.20149464723978772
+                  ],
+                  "rate": 0.1,
+                  "successes": 6,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.1443956173664283,
+                    0.35436270377601964
+                  ],
+                  "rate": 0.23333333333333334,
+                  "successes": 14,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.2272926152352268,
+                    0.4594313354788031
+                  ],
+                  "rate": 0.3333333333333333,
+                  "successes": 20,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 0,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.25,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -8,
+                  "strengthened": 0,
+                  "unsupported": 9
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.89,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.5236261884175486,
+                    0.7583222559398244
+                  ],
+                  "rate": 0.65,
+                  "successes": 39,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7196838683638547,
+                    0.9068682302080855
+                  ],
+                  "rate": 0.8333333333333334,
+                  "successes": 50,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.7985053527602123,
+                    0.9533571655261158
+                  ],
+                  "rate": 0.9,
+                  "successes": 54,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.17194752605083477,
+                  0.5462654802574476
+                ],
+                "rate": 0.3333333333333333,
+                "successes": 7,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 13,
+                  "only_reference": 1,
+                  "only_this": 6
+                },
+                "p_one_sided": 0.0625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -11,
+                  "strengthened": 6,
+                  "unsupported": 1
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.81,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.2834400610153417,
+                  0.6763046541715557
+                ],
+                "rate": 0.47619047619047616,
+                "successes": 10,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 4,
+                  "neither": 9,
+                  "only_reference": 2,
+                  "only_this": 6
+                },
+                "p_one_sided": 0.14453125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -4,
+                  "strengthened": 2,
+                  "unsupported": -1
+                }
+              }
+            }
+          },
+          "separation": 0.7265873015873016
+        },
+        "liquid": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7388541093022145,
+                  0.9190255941983225
+                ],
+                "rate": 0.85,
+                "successes": 51,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.5068300063010303,
+                  0.7437908331277456
+                ],
+                "rate": 0.6333333333333333,
+                "successes": 38,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.026518767438074548,
+                0.28914139073918255
+              ],
+              "rate": 0.09523809523809523,
+              "successes": 2,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.7868847525691391,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8193105798166558,
+                    0.9638795433982692
+                  ],
+                  "rate": 0.9166666666666666,
+                  "successes": 55,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.5749129205308552,
+                    0.8010183386123089
+                  ],
+                  "rate": 0.7,
+                  "successes": 42,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 17,
+                  "only_reference": 2,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.6875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 47,
+                  "strengthened": 41,
+                  "unsupported": 22
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 0,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.25,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 3,
+                  "strengthened": 2,
+                  "unsupported": 4
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.7017027712545126,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8193105798166558,
+                    0.9638795433982692
+                  ],
+                  "rate": 0.9166666666666666,
+                  "successes": 55,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 11,
+                  "only_reference": 6,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.91015625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 19,
+                  "strengthened": 10,
+                  "unsupported": 1
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 17,
+                  "only_reference": 0,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 2,
+                  "strengthened": 1,
+                  "unsupported": 7
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.5830318485783351,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.20751011368564493,
+                  0.5912134622488425
+                ],
+                "rate": 0.38095238095238093,
+                "successes": 8,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 6,
+                  "only_reference": 7,
+                  "only_this": 5
+                },
+                "p_one_sided": 0.80615234375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 7,
+                  "strengthened": 4,
+                  "unsupported": 1
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 11,
+                  "only_reference": 2,
+                  "only_this": 6
+                },
+                "p_one_sided": 0.14453125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 2
+                }
+              }
+            }
+          },
+          "separation": 0.6841269841269841
+        }
+      },
+      "wording": "phrase_level"
+    },
+    "phrase_level_headline_separate": {
+      "parts": [
+        "headline",
+        "prose"
+      ],
+      "reviewers": {
+        "decider": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.009189319256197877,
+                0.113637742743086
+              ],
+              "rate": 0.03333333333333333,
+              "successes": 2,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9963793158306243,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.4736605349204075,
+                    0.7143050946511744
+                  ],
+                  "rate": 0.6,
+                  "successes": 36,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.1443956173664283,
+                    0.35436270377601964
+                  ],
+                  "rate": 0.23333333333333334,
+                  "successes": 14,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.27088272374082023,
+                    0.5098240417590008
+                  ],
+                  "rate": 0.38333333333333336,
+                  "successes": 23,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 10,
+                  "strengthened": 9,
+                  "unsupported": 14
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.7139608735064804,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 1,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.75,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 3,
+                  "strengthened": 6,
+                  "unsupported": 5
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.37506068454339475,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 13,
+                  "only_reference": 2,
+                  "only_this": 4
+                },
+                "p_one_sided": 0.34375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 2,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.6880952380952381
+        },
+        "decider_alone": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.35563676213555595,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 14,
+                  "only_reference": 1,
+                  "only_this": 6
+                },
+                "p_one_sided": 0.0625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 2,
+                  "unsupported": 0
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.2567186048468557,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.4537345197425524,
+                  0.8280524739491653
+                ],
+                "rate": 0.6666666666666666,
+                "successes": 14,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 7,
+                  "only_reference": 0,
+                  "only_this": 11
+                },
+                "p_one_sided": 0.00048828125,
+                "passes_screen": true,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.18562260718461016,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.5004361928391441,
+                  0.8618613704787788
+                ],
+                "rate": 0.7142857142857143,
+                "successes": 15,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 8,
+                  "neither": 5,
+                  "only_reference": 1,
+                  "only_this": 7
+                },
+                "p_one_sided": 0.03515625,
+                "passes_screen": true,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.8341269841269842
+        },
+        "decider_v1_3": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.08097440580167739,
+                0.2611458906977855
+              ],
+              "rate": 0.15,
+              "successes": 9,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.17194752605083477,
+                0.5462654802574476
+              ],
+              "rate": 0.3333333333333333,
+              "successes": 7,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9482672581195846,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7388541093022145,
+                    0.9190255941983225
+                  ],
+                  "rate": 0.85,
+                  "successes": 51,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6821819419437211,
+                    0.8817149467710251
+                  ],
+                  "rate": 0.8,
+                  "successes": 48,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 0,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.25,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 15,
+                  "strengthened": 34,
+                  "unsupported": 37
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 0,
+                  "only_this": 2
+                },
+                "p_one_sided": 0.25,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 24,
+                  "strengthened": 33,
+                  "unsupported": 33
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.880051104709809,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 17,
+                  "only_reference": 0,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -1,
+                  "strengthened": -2,
+                  "unsupported": 0
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 15,
+                  "only_reference": 2,
+                  "only_this": 4
+                },
+                "p_one_sided": 0.34375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": 9,
+                  "unsupported": 4
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.7932184429907049,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.17194752605083477,
+                  0.5462654802574476
+                ],
+                "rate": 0.3333333333333333,
+                "successes": 7,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 11,
+                  "only_reference": 3,
+                  "only_this": 4
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -1,
+                  "strengthened": -2,
+                  "unsupported": 0
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 12,
+                  "only_reference": 2,
+                  "only_this": 5
+                },
+                "p_one_sided": 0.2265625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 1,
+                  "unsupported": 0
+                }
+              }
+            }
+          },
+          "separation": 0.7293650793650793
+        },
+        "jev": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.10557796889197638,
+                0.2991975374646805
+              ],
+              "rate": 0.18333333333333332,
+              "successes": 11,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.2834400610153417,
+                0.6763046541715557
+              ],
+              "rate": 0.47619047619047616,
+              "successes": 10,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.94,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.19898166138769108,
+                    0.42508707946914487
+                  ],
+                  "rate": 0.3,
+                  "successes": 18,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.3773502424155577,
+                    0.6226497575844423
+                  ],
+                  "rate": 0.5,
+                  "successes": 30,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.44103438776125564,
+                    0.6842760319531324
+                  ],
+                  "rate": 0.5666666666666667,
+                  "successes": 34,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 20,
+                  "only_reference": 0,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 4,
+                  "strengthened": 16,
+                  "unsupported": 23
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.89,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.5923271483560882,
+                    0.8149317157156729
+                  ],
+                  "rate": 0.7166666666666667,
+                  "successes": 43,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7008024625353194,
+                    0.8944220311080237
+                  ],
+                  "rate": 0.8166666666666667,
+                  "successes": 49,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 14,
+                  "only_reference": 1,
+                  "only_this": 5
+                },
+                "p_one_sided": 0.109375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -7,
+                  "strengthened": 5,
+                  "unsupported": 4
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.83,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7196838683638547,
+                    0.9068682302080855
+                  ],
+                  "rate": 0.8333333333333334,
+                  "successes": 50,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.06914109480586972,
+                  0.24165159676499615
+                ],
+                "rate": 0.13333333333333333,
+                "successes": 8,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.2834400610153417,
+                  0.6763046541715557
+                ],
+                "rate": 0.47619047619047616,
+                "successes": 10,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 8,
+                  "only_reference": 3,
+                  "only_this": 7
+                },
+                "p_one_sided": 0.171875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -7,
+                  "strengthened": 2,
+                  "unsupported": -2
+                }
+              }
+            }
+          },
+          "separation": 0.7666666666666667
+        },
+        "liquid": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.8193105798166558,
+                  0.9638795433982692
+                ],
+                "rate": 0.9166666666666666,
+                "successes": 55,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.7583484032350039,
+                  0.9308589051941303
+                ],
+                "rate": 0.8666666666666667,
+                "successes": 52,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0029481597947862495,
+                0.08855129727590061
+              ],
+              "rate": 0.016666666666666666,
+              "successes": 1,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.8484375517236786,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7196838683638547,
+                    0.9068682302080855
+                  ],
+                  "rate": 0.8333333333333334,
+                  "successes": 50,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7008024625353194,
+                    0.8944220311080237
+                  ],
+                  "rate": 0.8166666666666667,
+                  "successes": 49,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.5923271483560882,
+                    0.8149317157156729
+                  ],
+                  "rate": 0.7166666666666667,
+                  "successes": 43,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 19,
+                  "only_reference": 1,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.75,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 32,
+                  "strengthened": 19,
+                  "unsupported": 9
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 20,
+                  "only_reference": 0,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": -4,
+                  "unsupported": 5
+                }
+              }
+            },
+            "3": {
+              "cutoff": 0.7230130073201813,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 12,
+                  "only_reference": 6,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.91015625,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 16,
+                  "strengthened": 11,
+                  "unsupported": 1
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 17,
+                  "only_reference": 1,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.3125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 3,
+                  "strengthened": 1,
+                  "unsupported": 10
+                }
+              }
+            },
+            "9": {
+              "cutoff": 0.602561620297389,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 8,
+                  "only_reference": 7,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.9453125,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 10,
+                  "strengthened": 4,
+                  "unsupported": 2
+                }
+              },
+              "versus_production_wording": {
+                "labelled_problems": {
+                  "both": 2,
+                  "neither": 13,
+                  "only_reference": 2,
+                  "only_this": 4
+                },
+                "p_one_sided": 0.34375,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 0,
+                  "strengthened": 0,
+                  "unsupported": 2
+                }
+              }
+            }
+          },
+          "separation": 0.6698412698412698
+        }
+      },
+      "wording": "phrase_level"
+    },
+    "production": {
+      "parts": [
+        "combined"
+      ],
+      "reviewers": {
+        "decider": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.03612045660173077,
+                0.1806894201833441
+              ],
+              "rate": 0.08333333333333333,
+              "successes": 5,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.026518767438074548,
+                0.28914139073918255
+              ],
+              "rate": 0.09523809523809523,
+              "successes": 2,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9955304255988764,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.3157239680468677,
+                    0.5589656122387444
+                  ],
+                  "rate": 0.43333333333333335,
+                  "successes": 26,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.03612045660173077,
+                    0.1806894201833441
+                  ],
+                  "rate": 0.08333333333333333,
+                  "successes": 5,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.08097440580167739,
+                    0.2611458906977855
+                  ],
+                  "rate": 0.15,
+                  "successes": 9,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "3": {
+              "cutoff": 0.8510737682048923,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7583484032350039,
+                    0.9308589051941303
+                  ],
+                  "rate": 0.8666666666666667,
+                  "successes": 52,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8193105798166558,
+                    0.9638795433982692
+                  ],
+                  "rate": 0.9166666666666666,
+                  "successes": 55,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "9": {
+              "cutoff": 0.3407700671012216,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            }
+          },
+          "separation": 0.5944444444444444
+        },
+        "decider_alone": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.5405686645211968,
+                  0.7727073847647731
+                ],
+                "rate": 0.6666666666666666,
+                "successes": 40,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.227249204482236,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "3": {
+              "cutoff": 0.1320564291722129,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.04981012499725268,
+                  0.34636060280620945
+                ],
+                "rate": 0.14285714285714285,
+                "successes": 3,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "9": {
+              "cutoff": 0.10860085417420359,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.24469968925375957,
+                  0.6345344563069328
+                ],
+                "rate": 0.42857142857142855,
+                "successes": 9,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            }
+          },
+          "separation": 0.6658730158730158
+        },
+        "decider_v1_3": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7196838683638547,
+                  0.9068682302080855
+                ],
+                "rate": 0.8333333333333334,
+                "successes": 50,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.04664283447388416,
+                0.20149464723978772
+              ],
+              "rate": 0.1,
+              "successes": 6,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.04981012499725268,
+                0.34636060280620945
+              ],
+              "rate": 0.14285714285714285,
+              "successes": 3,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.9777425144813093,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.3309365440675524,
+                    0.5750806411466566
+                  ],
+                  "rate": 0.45,
+                  "successes": 27,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.15776522530056675,
+                    0.37232070077047824
+                  ],
+                  "rate": 0.25,
+                  "successes": 15,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.3309365440675524,
+                    0.5750806411466566
+                  ],
+                  "rate": 0.45,
+                  "successes": 27,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": 10,
+                  "unsupported": 18
+                }
+              },
+              "versus_production_wording": null
+            },
+            "3": {
+              "cutoff": 0.8496766351143683,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.886362257256914,
+                    0.9908106807438021
+                  ],
+                  "rate": 0.9666666666666667,
+                  "successes": 58,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6637997242680521,
+                    0.868769559518097
+                  ],
+                  "rate": 0.7833333333333333,
+                  "successes": 47,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 19,
+                  "only_reference": 0,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.5,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 1,
+                  "strengthened": -5,
+                  "unsupported": 1
+                }
+              },
+              "versus_production_wording": null
+            },
+            "9": {
+              "cutoff": 0.6647424643265087,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 3,
+                  "neither": 16,
+                  "only_reference": 1,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.75,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": -1,
+                  "strengthened": -1,
+                  "unsupported": 0
+                }
+              },
+              "versus_production_wording": null
+            }
+          },
+          "separation": 0.4531746031746032
+        },
+        "jev": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.6456372962239805,
+                  0.8556043826335717
+                ],
+                "rate": 0.7666666666666667,
+                "successes": 46,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.5923271483560882,
+                  0.8149317157156729
+                ],
+                "rate": 0.7166666666666667,
+                "successes": 43,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.7388541093022145,
+                  0.9190255941983225
+                ],
+                "rate": 0.85,
+                "successes": 51,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.009189319256197877,
+                0.113637742743086
+              ],
+              "rate": 0.03333333333333333,
+              "successes": 2,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.92,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.1443956173664283,
+                    0.35436270377601964
+                  ],
+                  "rate": 0.23333333333333334,
+                  "successes": 14,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.1443956173664283,
+                    0.35436270377601964
+                  ],
+                  "rate": 0.23333333333333334,
+                  "successes": 14,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.10557796889197638,
+                    0.2991975374646805
+                  ],
+                  "rate": 0.18333333333333332,
+                  "successes": 11,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "3": {
+              "cutoff": 0.77,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7196838683638547,
+                    0.9068682302080855
+                  ],
+                  "rate": 0.8333333333333334,
+                  "successes": 50,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.6099128690331636,
+                    0.8286735999671945
+                  ],
+                  "rate": 0.7333333333333333,
+                  "successes": 44,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.026518767438074548,
+                  0.28914139073918255
+                ],
+                "rate": 0.09523809523809523,
+                "successes": 2,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            },
+            "9": {
+              "cutoff": 0.59,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7985053527602123,
+                    0.9533571655261158
+                  ],
+                  "rate": 0.9,
+                  "successes": 54,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.1381386295212213,
+                  0.49956380716085597
+                ],
+                "rate": 0.2857142857142857,
+                "successes": 6,
+                "trials": 21
+              },
+              "versus_current_model": null,
+              "versus_production_wording": null
+            }
+          },
+          "separation": 0.5773809523809523
+        },
+        "liquid": {
+          "at_production_cutoff": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7196838683638547,
+                  0.9068682302080855
+                ],
+                "rate": 0.8333333333333334,
+                "successes": 50,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7583484032350039,
+                  0.9308589051941303
+                ],
+                "rate": 0.8666666666666667,
+                "successes": 52,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.49017595824099924,
+                  0.7291172762591798
+                ],
+                "rate": 0.6166666666666667,
+                "successes": 37,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "operating_points": {
+            "0": {
+              "cutoff": 0.790736101482614,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.7196838683638547,
+                    0.9068682302080855
+                  ],
+                  "rate": 0.8333333333333334,
+                  "successes": 50,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.7782121197582914,
+                    0.9423227935994396
+                  ],
+                  "rate": 0.8833333333333333,
+                  "successes": 53,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.5068300063010303,
+                    0.7437908331277456
+                  ],
+                  "rate": 0.6333333333333333,
+                  "successes": 38,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.0,
+                  0.06017185214208986
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.0,
+                  0.154639018924847
+                ],
+                "rate": 0.0,
+                "successes": 0,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 21,
+                  "only_reference": 0,
+                  "only_this": 0
+                },
+                "p_one_sided": 1.0,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 36,
+                  "strengthened": 39,
+                  "unsupported": 27
+                }
+              },
+              "versus_production_wording": null
+            },
+            "3": {
+              "cutoff": 0.6590141931444923,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.8407464268680283,
+                    0.9737713012754938
+                  ],
+                  "rate": 0.9333333333333333,
+                  "successes": 56,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.9114487027240993,
+                    0.9970518402052136
+                  ],
+                  "rate": 0.9833333333333333,
+                  "successes": 59,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.6821819419437211,
+                    0.8817149467710251
+                  ],
+                  "rate": 0.8,
+                  "successes": 48,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.01714950216439568,
+                  0.1370051647634852
+                ],
+                "rate": 0.05,
+                "successes": 3,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.008455987809826399,
+                  0.22669360074122563
+                ],
+                "rate": 0.047619047619047616,
+                "successes": 1,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 0,
+                  "neither": 18,
+                  "only_reference": 2,
+                  "only_this": 1
+                },
+                "p_one_sided": 0.875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 6,
+                  "strengthened": 15,
+                  "unsupported": -5
+                }
+              },
+              "versus_production_wording": null
+            },
+            "9": {
+              "cutoff": 0.5057796041207762,
+              "detected": {
+                "reversed": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "strengthened": {
+                  "ci95_wilson": [
+                    0.93982814785791,
+                    0.9999999999999998
+                  ],
+                  "rate": 1.0,
+                  "successes": 60,
+                  "trials": 60
+                },
+                "unsupported": {
+                  "ci95_wilson": [
+                    0.8629948352365147,
+                    0.9828504978356043
+                  ],
+                  "rate": 0.95,
+                  "successes": 57,
+                  "trials": 60
+                }
+              },
+              "false_alarms": {
+                "ci95_wilson": [
+                  0.08097440580167739,
+                  0.2611458906977855
+                ],
+                "rate": 0.15,
+                "successes": 9,
+                "trials": 60
+              },
+              "labelled_problems": {
+                "ci95_wilson": [
+                  0.07667565052761793,
+                  0.40000564690204926
+                ],
+                "rate": 0.19047619047619047,
+                "successes": 4,
+                "trials": 21
+              },
+              "versus_current_model": {
+                "labelled_problems": {
+                  "both": 1,
+                  "neither": 12,
+                  "only_reference": 5,
+                  "only_this": 3
+                },
+                "p_one_sided": 0.85546875,
+                "passes_screen": false,
+                "seeded_change": {
+                  "reversed": 3,
+                  "strengthened": 6,
+                  "unsupported": -2
+                }
+              },
+              "versus_production_wording": null
+            }
+          },
+          "separation": 0.6007936507936508
+        }
+      },
+      "wording": "production"
+    }
+  }
+}

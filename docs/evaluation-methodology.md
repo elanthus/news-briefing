@@ -334,6 +334,11 @@ On later October dates, Decider alone at a cutoff of 0.45 detected 56/60 planted
 No rule that uses Decider acted on any of the 21 October controls a person had labeled as a support problem; Jev alone acted on 1 to 4.
 Detection of planted edits therefore does not measure detection of real errors, and the study authorizes no production change.
 
+The [question-wording study](results/jev-question-wording-v1.md) asked five reviewers the same prose-support questions under two wordings and two scopes, on the second study's October controls.
+At 3 of 60 allowed false alarms, a phrase-level wording asked of Decider 1.2 one question per request acted on 13/21 labelled problems, against 3/21 for the production wording, and kept every planted error.
+The same questions asked in batches, and the two candidate models Liquid d1.3-ultra and Decider 1.3, did not pass the study's screen.
+The wording was written after reading those 21 problems and each cutoff was read off the same controls, so the result needs confirming on newly labeled dates and authorizes no production change.
+
 ## Unverified machine grounding monitor
 
 The scheduled monitor was retired on October 10, 2026.
