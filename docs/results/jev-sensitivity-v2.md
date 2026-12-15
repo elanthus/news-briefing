@@ -37,7 +37,7 @@ also at least 0.8. Only a confirmed flag can trigger a repair. The first card de
 | Field | Value |
 |---|---|
 | Protocol | [`jev-sensitivity-v2.json`](../../evaluator/protocols/jev-sensitivity-v2.json), frozen and authorized 2026-12-15T01:24:37Z, after the dry run and before both measured runs |
-| Source commit | `3ef74b8` holds the harness, rubrics, client, and importer at the hashes the protocol pins. The frozen protocol was committed afterwards, with this card. |
+| Source commit | The commit titled "Draft the second Jev sensitivity study: score both reviewers on every check" holds the harness, rubrics, client, and importer at the hashes the protocol pins. It was `3ef74b8` when the runs were made; rebasing the branch onto `main` before publication gave it a new id. The frozen protocol was committed afterwards, with this card. |
 | Development set | [`jev-sensitivity-seeds.json`](../../evaluator/fixtures/jev-sensitivity-seeds.json), the first study's fixture: 60 measured topics from 2026-08-17 and 2026-08-18, 720 checks |
 | Evaluation set | 81 control topics from 27 report dates, 2026-09-18 to 2026-10-15, with 243 seeded versions: 972 checks. Private; see below. |
 | Human labels | [`jev-sensitivity-v2-evaluation-labels.json`](../../evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json), frozen 2026-10-20, before this protocol existed |

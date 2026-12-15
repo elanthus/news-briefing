@@ -37,7 +37,7 @@ The first two cards describe the questions and what the cutoffs do.
 | Field | Value |
 |---|---|
 | Protocol | [`jev-question-wording-v1.json`](../../evaluator/protocols/jev-question-wording-v1.json), frozen and authorized 2026-12-15T03:59:07Z, after the dry run and before the measured runs |
-| Source | The harness, the client change, the frozen protocol, and this card were committed together, after the runs. The protocol records the SHA-256 of each code file that ran; those files are unchanged in that commit. |
+| Source | The harness, the client change, the frozen protocol, and this card were committed together, after the runs. The protocol records the SHA-256 of each code file that ran, and those files are unchanged in that commit. The protocol's note names the branch head at the freeze as `937983d`, the second study's publication commit; rebasing the branch onto `main` before publication gave that commit a new id. A later commit changed how the harness compares a score with a cutoff stored as an integer, so the recorded harness hash describes the commit before it. The analysis regenerates byte for byte with the changed harness. |
 | Evaluation set | The second study's: 81 October control topics, 60 labeled supported and 21 labeled as a support problem, and the 180 planted versions of the 60 supported topics. Private; see below. |
 | Human labels | [`jev-sensitivity-v2-evaluation-labels.json`](../../evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json), frozen 2026-10-20 |
 | Questions | 3,618 for each reviewer: 18 question forms for each item, with each topic's headline-only questions asked once |
