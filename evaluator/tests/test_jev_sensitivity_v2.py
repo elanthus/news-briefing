@@ -168,6 +168,10 @@ class Study:
 
     def inputs(self, **label_options: Any) -> dict[str, dict[str, Path]]:
         labels = self.labels(**label_options)
+        # The protocol names its labels by hash before either run starts.
+        protocol = json.loads(self.protocol.read_text(encoding="utf-8"))
+        protocol["fixtures"]["evaluation"]["labels_sha256"] = hashlib.sha256(labels.read_bytes()).hexdigest()
+        self.protocol.write_text(json.dumps(protocol), encoding="utf-8")
         inputs: dict[str, dict[str, Path]] = {}
         for role in ("development", "evaluation"):
             self.score(role)
@@ -306,6 +310,9 @@ class ScoreMatrixRunTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "protocol schema_version must be 2"):
                 run(study.fixtures["development"], "development", "dry_run", out,
                     protocol_path=PROTOCOLS / "jev-sensitivity-v1.json", cost_ceiling_usd=1.0)
+            with self.assertRaisesRegex(ValueError, "the evaluation fixture has no dry_run topics"):
+                run(study.fixtures["evaluation"], "evaluation", "dry_run", out, protocol_path=study.protocol,
+                    cost_ceiling_usd=1.0, judge=study.judges()[0], confirmer=study.judges()[1])
             self.assertFalse(out.exists())
             # An unauthorized protocol still allows the dry run.
             results, _, decider = study.score("development", split="dry_run")
@@ -531,6 +538,17 @@ class AnalysisTests(unittest.TestCase):
                        "evaluation": {**inputs["evaluation"], "scores": inputs["development"]["scores"]}}
             with self.assertRaisesRegex(ValueError, "complete measured run of that role"):
                 analyze(study.protocol, swapped, objective=pooled)
+        with tempfile.TemporaryDirectory() as directory:
+            study = Study(Path(directory))
+            inputs = study.inputs()
+            # Two controls trade labels: the shape, the coverage, and every count stay the same.
+            labels = json.loads(inputs["evaluation"]["labels"].read_text(encoding="utf-8"))
+            first, second = labels["labels"][0], next(
+                row for row in labels["labels"] if row["support"] != labels["labels"][0]["support"])
+            first["support"], second["support"] = second["support"], first["support"]
+            inputs["evaluation"]["labels"].write_text(json.dumps(labels), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "evaluation labels differ from the protocol hash"):
+                analyze(study.protocol, inputs, objective=pooled)
         for budgets in ({"repair": 0.3, "person": 0.1}, {"repair": 0.05}, {"repair": 0, "person": 0.1}):
             with self.subTest(budgets=budgets), tempfile.TemporaryDirectory() as directory:
                 study = Study(Path(directory), budgets=budgets)  # type: ignore[arg-type]

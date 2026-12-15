@@ -192,6 +192,15 @@ class OctoberFixtureTests(unittest.TestCase):
         reversed_item = next(item for item in fixture["items"] if item["item_id"] == "O001-reversed")
         self.assertEqual(reversed_item["prose"], "The council rejected the single budget on Monday.")
 
+    def test_one_destination_for_the_fixture_and_the_labels_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write(root, {topic: self.EDITS for topic in ("O001", "O002", "O003")})
+            (root / "fixture.json").unlink()
+            with self.assertRaisesRegex(ValueError, "different destinations"):
+                write_fixture(root / "topics.json", root / "edits.json", root / "out.json", root / "out.json")
+            self.assertFalse((root / "out.json").exists())
+
     def test_incomplete_or_inapplicable_edits_write_no_fixture(self) -> None:
         complete = {topic: self.EDITS for topic in ("O001", "O002", "O003")}
         absent = {**self.EDITS, "reversed": [{"op": "replace", "old": "vetoed", "new": "signed"}]}

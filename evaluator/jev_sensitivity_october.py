@@ -208,6 +208,8 @@ def build_fixture(topics_file: dict[str, Any], edits_file: dict[str, Any]) -> tu
 
 def write_fixture(topics_path: Path, edits_path: Path, fixture_path: Path, labels_path: Path) -> dict[str, Any]:
     """Write the fixture only if the one fixture reader accepts it, then bind the labels to its bytes."""
+    if fixture_path.resolve() == labels_path.resolve():
+        raise ValueError("the fixture and the labels need different destinations")
     fixture, labels = build_fixture(json.loads(topics_path.read_text(encoding="utf-8")),
                                     json.loads(edits_path.read_text(encoding="utf-8")))
     with tempfile.TemporaryDirectory(dir=fixture_path.parent) as directory:

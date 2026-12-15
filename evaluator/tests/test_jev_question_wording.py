@@ -265,6 +265,15 @@ class RunTests(unittest.TestCase):
         self.assertEqual(sleeps, [PACING_SECONDS["decider_v1_3"]] * (len(results["calls"]) - 1))
         self.assertEqual(unpaced, [])
 
+    def test_pacing_reads_the_clock_once_for_each_wait(self) -> None:
+        # A clock that passes the pause between two readings must not produce a negative sleep.
+        ticks = iter(range(0, 100_000, 2))
+        with tempfile.TemporaryDirectory() as directory:
+            sleeps: list[float] = []
+            results = Study(Path(directory)).dry("decider_v1_3", sleep=sleeps.append, clock=lambda: float(next(ticks)))
+        self.assertEqual(results["status"], "complete")
+        self.assertTrue(sleeps and all(0 < pause <= PACING_SECONDS["decider_v1_3"] for pause in sleeps))
+
     def test_measured_run_needs_a_frozen_authorized_protocol(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             study = Study(Path(directory), authorized=False)

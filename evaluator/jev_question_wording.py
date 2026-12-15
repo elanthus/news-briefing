@@ -331,8 +331,10 @@ def run(
             if total + size * ESTIMATED_USD_PER_REQUEST_BYTE > cost_ceiling_usd:
                 results["stop_reason"] = "estimated cost budget reached"
                 return None
-            if pause and sent_at is not None and clock() - sent_at < pause:
-                sleep(pause - (clock() - sent_at))
+            # Read the clock once: a second reading could pass the pause and ask for a negative sleep.
+            remaining = pause - (clock() - sent_at) if pause and sent_at is not None else 0.0
+            if remaining > 0:
+                sleep(remaining)
             sent_at = clock()
             record: dict[str, Any] = {
                 "index": len(results["calls"]), "group": group, "checks": len(batch), "attempt": attempt,

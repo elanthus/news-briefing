@@ -285,6 +285,9 @@ def run(
     fixture, fixture_sha256 = _bound_fixture(protocol, role, fixture_path)
     if split not in SPLITS:
         raise ValueError(f"split must be one of {SPLITS}")
+    if not any(topic["split"] == split for topic in fixture["topics"]):
+        # With nothing to ask, zero answers would equal zero planned questions and read as a complete run.
+        raise ValueError(f"the {role} fixture has no {split} topics")
     authorized = protocol.get("status") == "frozen_for_run" and protocol.get("authorization", {}).get("authorized_at")
     if split == "measured" and not authorized:
         raise ValueError("the measured run requires a frozen, authorized protocol")
@@ -551,6 +554,9 @@ def analyze(protocol_path: Path, inputs: Mapping[str, Mapping[str, Path]], *,
     items: dict[str, list[dict[str, Any]]] = {}
     for role in ROLES:
         fixtures[role], digests[role] = _bound_fixture(protocol, role, inputs[role]["fixture"])
+        # A labels file with the same shape and other labels would otherwise pass every check below.
+        if role == "evaluation" and protocol["fixtures"][role].get("labels_sha256") != _sha256(inputs[role]["labels"]):
+            raise ValueError("evaluation labels differ from the protocol hash")
         labels, frozen_at = (None, None) if role == "development" else load_labels(
             inputs[role]["labels"], fixtures[role], digests[role])
         scores = json.loads(inputs[role]["scores"].read_text(encoding="utf-8"))
