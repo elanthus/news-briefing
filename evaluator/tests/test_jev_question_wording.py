@@ -350,6 +350,21 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(_point(analysis, "phrase_level", "decider_alone")["labelled_problems"],
                          _point(analysis, "phrase_level", "decider")["labelled_problems"])
 
+    def test_a_cutoff_stored_as_an_integer_still_compares_with_fractional_scores(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            study = Study(Path(directory))
+            for reviewer in REVIEWERS:
+                study.measured(reviewer)
+            scores = json.loads(study.scores["decider"].read_text(encoding="utf-8"))
+            for row in scores["scores"]:
+                if row["probability"] < 0.5:
+                    row["probability"] = 0
+            study.scores["decider"].write_text(json.dumps(scores), encoding="utf-8")
+            analysis = analyze(study.protocol, study.fixture, study.labels, study.scores)
+        point = _point(analysis, "phrase_level", "decider")
+        self.assertEqual((point["cutoff"], point["false_alarms"]["successes"], point["labelled_problems"]["successes"]),
+                         (0, 0, 2))
+
     def test_a_candidate_model_is_compared_with_the_model_it_would_replace(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             analysis = Study(Path(directory)).analysis()

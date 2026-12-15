@@ -440,6 +440,12 @@ def cutoff_allowing(clean: Sequence[float], allowed: int) -> float:
     return sorted(clean, reverse=True)[allowed]
 
 
+def _exceeds(cutoff: float) -> Callable[[float], bool]:
+    """The test a cutoff applies. Not ``cutoff.__lt__``: a score file may hold the integers 0 and 1, and
+    ``int.__lt__`` refuses a float."""
+    return lambda score: score > cutoff
+
+
 def sign_test(only_variant: int, only_baseline: int) -> float:
     """One-sided exact test on the discordant pairs: the chance of this many or more by coin flips."""
     discordant = only_variant + only_baseline
@@ -502,7 +508,7 @@ def analyze(protocol_path: Path, fixture_path: Path, labels_path: Path, scores_p
             clean = [item["scores"][name][reviewer] for item in items if item["group"] == CLEAN]
             for count in allowed:
                 cutoff = cutoff_allowing(clean, count)
-                points[name, reviewer, count] = (cutoff, acted(name, reviewer, cutoff.__lt__))
+                points[name, reviewer, count] = (cutoff, acted(name, reviewer, _exceeds(cutoff)))
 
     def versus(hits: Hits, reference: Hits) -> dict[str, Any]:
         """Pair the labelled problems with a reference result and apply the screen."""
