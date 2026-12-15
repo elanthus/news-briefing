@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 import tempfile
 import unittest
@@ -441,10 +440,26 @@ class AnalysisTests(unittest.TestCase):
     def test_the_protocol_objective_is_the_one_analyze_uses_unless_told_otherwise(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             study = Study(Path(directory))
-            analysis = analyze(study.protocol, study.inputs())
-        self.assertEqual(set(analysis["configurations"]), set(CONFIGURATIONS))
-        # This study's scores tune alike under any objective, so the default itself is checked.
-        self.assertIs(inspect.signature(analyze).parameters["objective"].default, tuning_objective)
+            inputs = study.inputs()
+            # One false alarm is allowed. Spending it on the unsupported check catches three planted errors,
+            # and spending it on the strengthened check catches two, which the protocol's objective counts double.
+            raised = {"T01-control": ("unsupported_claim", 0.65), "T02-control": ("strengthened_claim", 0.65),
+                      **{f"{topic}-unsupported": ("unsupported_claim", 0.6) for topic in DEVELOPMENT[:3]},
+                      **{f"{topic}-strengthened": ("strengthened_claim", 0.6) for topic in DEVELOPMENT[:2]}}
+            scores = json.loads(inputs["development"]["scores"].read_text(encoding="utf-8"))
+            for row in scores["scores"]:
+                check, probability = raised.get(row["item_id"], (None, 0.0))
+                row["jev_probability"] = probability if row["check"] == check else 0.1
+            inputs["development"]["scores"].write_text(json.dumps(scores), encoding="utf-8")
+            chosen = {name: analyze(study.protocol, inputs, **options)["configurations"]["jev_alone_per_check"][
+                "budgets"]["person"]["cutoffs"]["jev"] for name, options in (
+                    ("default", {}), ("protocol", {"objective": tuning_objective}), ("pooled", {"objective": pooled}))}
+        strictest = max(GRID)
+        self.assertEqual(chosen["default"], {"unsupported_claim": strictest, "strengthened_claim": 0.6,
+                                             "reversed_claim": strictest})
+        self.assertEqual(chosen["default"], chosen["protocol"])
+        self.assertEqual(chosen["pooled"], {"unsupported_claim": 0.6, "strengthened_claim": strictest,
+                                            "reversed_claim": strictest})
 
     def test_cutoffs_tuned_on_development_dates_are_reported_on_later_dates(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
