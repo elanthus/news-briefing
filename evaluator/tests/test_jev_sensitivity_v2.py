@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import tempfile
 import unittest
@@ -442,6 +443,8 @@ class AnalysisTests(unittest.TestCase):
             study = Study(Path(directory))
             analysis = analyze(study.protocol, study.inputs())
         self.assertEqual(set(analysis["configurations"]), set(CONFIGURATIONS))
+        # This study's scores tune alike under any objective, so the default itself is checked.
+        self.assertIs(inspect.signature(analyze).parameters["objective"].default, tuning_objective)
 
     def test_cutoffs_tuned_on_development_dates_are_reported_on_later_dates(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

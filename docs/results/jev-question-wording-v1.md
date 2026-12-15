@@ -189,6 +189,18 @@ alarms.
 The passing cutoffs are near 0.2. At the daily service's 0.8 the phrase-level wording acted on
 1/21 labelled problem and on 0/60 clean controls.
 
+### The screen at other operating points
+
+The protocol defines the screen at 3 allowed false alarms only. `analysis.json` also holds a
+`passes_screen` value at 0 and at 9, computed the same way. It is true there for three comparisons
+beyond the two above:
+
+- the phrase-level wording asked of Decider 1.2 alone, at 0 (8 gained, 1 lost, p 0.020);
+- the phrase-level wording with the separate scope, asked of Decider 1.2 alone, at 9 (7 gained, 1 lost, p 0.035);
+- Decider 1.3 against Decider 1.2 in batches under `headline_separate`, at 9 (7 gained, 1 lost, p 0.035).
+
+None of these is a protocol result, and no pass at 0 or 9 should be counted as one.
+
 ### At the daily cutoff of 0.8, with no tuning
 
 These counts use no information from the clean controls. A separate-scope variant asks six questions an
