@@ -1,0 +1,1792 @@
+{
+  "budgets": {
+    "person": {
+      "development_false_alarms_allowed": 9,
+      "rate": 0.15
+    },
+    "repair": {
+      "development_false_alarms_allowed": 3,
+      "rate": 0.05
+    }
+  },
+  "configurations": {
+    "confirm_any_check": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.35,
+              "strengthened_claim": 0.35,
+              "unsupported_claim": 0.35
+            },
+            "jev": {
+              "reversed_claim": 0.3,
+              "strengthened_claim": 0.3,
+              "unsupported_claim": 0.3
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.03612045660173077,
+                0.1806894201833441
+              ],
+              "rate": 0.08333333333333333,
+              "successes": 5,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 53,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 7
+            },
+            "strengthened": {
+              "both": 51,
+              "neither": 2,
+              "only_reference": 1,
+              "only_this": 6
+            },
+            "unsupported": {
+              "both": 58,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 2
+            }
+          }
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.4,
+              "strengthened_claim": 0.4,
+              "unsupported_claim": 0.4
+            },
+            "jev": {
+              "reversed_claim": 0.3,
+              "strengthened_claim": 0.3,
+              "unsupported_claim": 0.3
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 36,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 24
+            },
+            "strengthened": {
+              "both": 36,
+              "neither": 3,
+              "only_reference": 0,
+              "only_this": 21
+            },
+            "unsupported": {
+              "both": 42,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 18
+            }
+          }
+        }
+      },
+      "cutoff_shape": "scalar",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 60,
+          "person": 0,
+          "repair": 0
+        },
+        "labelled_problem": {
+          "pass": 21,
+          "person": 0,
+          "repair": 0
+        },
+        "reversed": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        },
+        "strengthened": {
+          "pass": 3,
+          "person": 0,
+          "repair": 57
+        },
+        "unsupported": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        }
+      },
+      "rule": "confirm_any_check"
+    },
+    "confirm_same_check": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.35,
+              "strengthened_claim": 0.35,
+              "unsupported_claim": 0.35
+            },
+            "jev": {
+              "reversed_claim": 0.3,
+              "strengthened_claim": 0.3,
+              "unsupported_claim": 0.3
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.03612045660173077,
+                0.1806894201833441
+              ],
+              "rate": 0.08333333333333333,
+              "successes": 5,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 53,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 7
+            },
+            "strengthened": {
+              "both": 51,
+              "neither": 2,
+              "only_reference": 1,
+              "only_this": 6
+            },
+            "unsupported": {
+              "both": 58,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 2
+            }
+          }
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.4,
+              "strengthened_claim": 0.4,
+              "unsupported_claim": 0.4
+            },
+            "jev": {
+              "reversed_claim": 0.3,
+              "strengthened_claim": 0.3,
+              "unsupported_claim": 0.3
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 36,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 24
+            },
+            "strengthened": {
+              "both": 36,
+              "neither": 3,
+              "only_reference": 0,
+              "only_this": 21
+            },
+            "unsupported": {
+              "both": 42,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 18
+            }
+          }
+        }
+      },
+      "cutoff_shape": "scalar",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 60,
+          "person": 0,
+          "repair": 0
+        },
+        "labelled_problem": {
+          "pass": 21,
+          "person": 0,
+          "repair": 0
+        },
+        "reversed": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        },
+        "strengthened": {
+          "pass": 3,
+          "person": 0,
+          "repair": 57
+        },
+        "unsupported": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        }
+      },
+      "rule": "confirm_same_check"
+    },
+    "decider_alone": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.35,
+              "strengthened_claim": 0.35,
+              "unsupported_claim": 0.35
+            },
+            "jev": null
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.04664283447388416,
+                0.20149464723978772
+              ],
+              "rate": 0.1,
+              "successes": 6,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 53,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 7
+            },
+            "strengthened": {
+              "both": 51,
+              "neither": 2,
+              "only_reference": 1,
+              "only_this": 6
+            },
+            "unsupported": {
+              "both": 58,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 2
+            }
+          }
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.45,
+              "strengthened_claim": 0.45,
+              "unsupported_claim": 0.45
+            },
+            "jev": null
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7583484032350039,
+                  0.9308589051941303
+                ],
+                "rate": 0.8666666666666667,
+                "successes": 52,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 36,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 24
+            },
+            "strengthened": {
+              "both": 36,
+              "neither": 4,
+              "only_reference": 0,
+              "only_this": 20
+            },
+            "unsupported": {
+              "both": 42,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 18
+            }
+          }
+        }
+      },
+      "cutoff_shape": "scalar",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 60,
+          "person": 0,
+          "repair": 0
+        },
+        "labelled_problem": {
+          "pass": 21,
+          "person": 0,
+          "repair": 0
+        },
+        "reversed": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        },
+        "strengthened": {
+          "pass": 3,
+          "person": 1,
+          "repair": 56
+        },
+        "unsupported": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        }
+      },
+      "rule": "decider_alone"
+    },
+    "decider_alone_per_check": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.95,
+              "strengthened_claim": 0.35,
+              "unsupported_claim": 0.35
+            },
+            "jev": null
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.04664283447388416,
+                0.20149464723978772
+              ],
+              "rate": 0.1,
+              "successes": 6,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.9114487027240993,
+                  0.9970518402052136
+                ],
+                "rate": 0.9833333333333333,
+                "successes": 59,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 52,
+              "neither": 0,
+              "only_reference": 1,
+              "only_this": 7
+            },
+            "strengthened": {
+              "both": 51,
+              "neither": 2,
+              "only_reference": 1,
+              "only_this": 6
+            },
+            "unsupported": {
+              "both": 58,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 2
+            }
+          }
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": {
+              "reversed_claim": 0.35,
+              "strengthened_claim": 0.35,
+              "unsupported_claim": 0.45
+            },
+            "jev": null
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8407464268680283,
+                  0.9737713012754938
+                ],
+                "rate": 0.9333333333333333,
+                "successes": 56,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8629948352365147,
+                  0.9828504978356043
+                ],
+                "rate": 0.95,
+                "successes": 57,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.93982814785791,
+                  0.9999999999999998
+                ],
+                "rate": 1.0,
+                "successes": 60,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.0,
+                0.154639018924847
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 36,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 24
+            },
+            "strengthened": {
+              "both": 36,
+              "neither": 3,
+              "only_reference": 0,
+              "only_this": 21
+            },
+            "unsupported": {
+              "both": 42,
+              "neither": 0,
+              "only_reference": 0,
+              "only_this": 18
+            }
+          }
+        }
+      },
+      "cutoff_shape": "per_check",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 60,
+          "person": 0,
+          "repair": 0
+        },
+        "labelled_problem": {
+          "pass": 21,
+          "person": 0,
+          "repair": 0
+        },
+        "reversed": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        },
+        "strengthened": {
+          "pass": 3,
+          "person": 0,
+          "repair": 57
+        },
+        "unsupported": {
+          "pass": 0,
+          "person": 0,
+          "repair": 60
+        }
+      },
+      "rule": "decider_alone"
+    },
+    "jev_alone": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": null,
+            "jev": {
+              "reversed_claim": 0.7,
+              "strengthened_claim": 0.7,
+              "unsupported_claim": 0.7
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.6637997242680521,
+                  0.868769559518097
+                ],
+                "rate": 0.7833333333333333,
+                "successes": 47,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.08097440580167739,
+                0.2611458906977855
+              ],
+              "rate": 0.15,
+              "successes": 9,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7583484032350039,
+                  0.9308589051941303
+                ],
+                "rate": 0.8666666666666667,
+                "successes": 52,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.026228698724506214,
+                0.1592535731319717
+              ],
+              "rate": 0.06666666666666667,
+              "successes": 4,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.07667565052761793,
+                0.40000564690204926
+              ],
+              "rate": 0.19047619047619047,
+              "successes": 4,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": null
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": null,
+            "jev": {
+              "reversed_claim": 0.85,
+              "strengthened_claim": 0.85,
+              "unsupported_claim": 0.85
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.45728081022640116,
+                  0.6993572144165838
+                ],
+                "rate": 0.5833333333333334,
+                "successes": 35,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.34627906041438494,
+                  0.5910657297284211
+                ],
+                "rate": 0.4666666666666667,
+                "successes": 28,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.5749129205308552,
+                  0.8010183386123089
+                ],
+                "rate": 0.7,
+                "successes": 42,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.4736605349204075,
+                  0.7143050946511744
+                ],
+                "rate": 0.6,
+                "successes": 36,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.4736605349204075,
+                  0.7143050946511744
+                ],
+                "rate": 0.6,
+                "successes": 36,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.5749129205308552,
+                  0.8010183386123089
+                ],
+                "rate": 0.7,
+                "successes": 42,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0,
+                0.06017185214208986
+              ],
+              "rate": 0.0,
+              "successes": 0,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.008455987809826399,
+                0.22669360074122563
+              ],
+              "rate": 0.047619047619047616,
+              "successes": 1,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": null
+        }
+      },
+      "cutoff_shape": "scalar",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 56,
+          "person": 4,
+          "repair": 0
+        },
+        "labelled_problem": {
+          "pass": 17,
+          "person": 3,
+          "repair": 1
+        },
+        "reversed": {
+          "pass": 7,
+          "person": 17,
+          "repair": 36
+        },
+        "strengthened": {
+          "pass": 8,
+          "person": 16,
+          "repair": 36
+        },
+        "unsupported": {
+          "pass": 2,
+          "person": 16,
+          "repair": 42
+        }
+      },
+      "rule": "jev_alone"
+    },
+    "jev_alone_per_check": {
+      "budgets": {
+        "person": {
+          "cutoffs": {
+            "decider": null,
+            "jev": {
+              "reversed_claim": 0.35,
+              "strengthened_claim": 0.65,
+              "unsupported_claim": 0.7
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.8193105798166558,
+                  0.9638795433982692
+                ],
+                "rate": 0.9166666666666666,
+                "successes": 55,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7782121197582914,
+                  0.9423227935994396
+                ],
+                "rate": 0.8833333333333333,
+                "successes": 53,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.08097440580167739,
+                0.2611458906977855
+              ],
+              "rate": 0.15,
+              "successes": 9,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7985053527602123,
+                  0.9533571655261158
+                ],
+                "rate": 0.9,
+                "successes": 54,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.8193105798166558,
+                  0.9638795433982692
+                ],
+                "rate": 0.9166666666666666,
+                "successes": 55,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.886362257256914,
+                  0.9908106807438021
+                ],
+                "rate": 0.9666666666666667,
+                "successes": 58,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.026228698724506214,
+                0.1592535731319717
+              ],
+              "rate": 0.06666666666666667,
+              "successes": 4,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.07667565052761793,
+                0.40000564690204926
+              ],
+              "rate": 0.19047619047619047,
+              "successes": 4,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 53,
+              "neither": 6,
+              "only_reference": 0,
+              "only_this": 1
+            },
+            "strengthened": {
+              "both": 52,
+              "neither": 5,
+              "only_reference": 0,
+              "only_this": 3
+            },
+            "unsupported": {
+              "both": 58,
+              "neither": 2,
+              "only_reference": 0,
+              "only_this": 0
+            }
+          }
+        },
+        "repair": {
+          "cutoffs": {
+            "decider": null,
+            "jev": {
+              "reversed_claim": 0.3,
+              "strengthened_claim": 0.75,
+              "unsupported_claim": 0.85
+            }
+          },
+          "development": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.6456372962239805,
+                  0.8556043826335717
+                ],
+                "rate": 0.7666666666666667,
+                "successes": 46,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.6276792992295218,
+                  0.8422347746994333
+                ],
+                "rate": 0.75,
+                "successes": 45,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.6099128690331636,
+                  0.8286735999671945
+                ],
+                "rate": 0.7333333333333333,
+                "successes": 44,
+                "trials": 60
+              }
+            },
+            "unverified_controls_flagged": {
+              "ci95_wilson": [
+                0.01714950216439568,
+                0.1370051647634852
+              ],
+              "rate": 0.05,
+              "successes": 3,
+              "trials": 60
+            }
+          },
+          "evaluation": {
+            "detected": {
+              "reversed": {
+                "ci95_wilson": [
+                  0.7008024625353194,
+                  0.8944220311080237
+                ],
+                "rate": 0.8166666666666667,
+                "successes": 49,
+                "trials": 60
+              },
+              "strengthened": {
+                "ci95_wilson": [
+                  0.7008024625353194,
+                  0.8944220311080237
+                ],
+                "rate": 0.8166666666666667,
+                "successes": 49,
+                "trials": 60
+              },
+              "unsupported": {
+                "ci95_wilson": [
+                  0.6821819419437211,
+                  0.8817149467710251
+                ],
+                "rate": 0.8,
+                "successes": 48,
+                "trials": 60
+              }
+            },
+            "false_alarms": {
+              "ci95_wilson": [
+                0.0029481597947862495,
+                0.08855129727590061
+              ],
+              "rate": 0.016666666666666666,
+              "successes": 1,
+              "trials": 60
+            },
+            "labelled_problems_flagged": {
+              "ci95_wilson": [
+                0.026518767438074548,
+                0.28914139073918255
+              ],
+              "rate": 0.09523809523809523,
+              "successes": 2,
+              "trials": 21
+            }
+          },
+          "evaluation_paired_with_reference": {
+            "reversed": {
+              "both": 36,
+              "neither": 11,
+              "only_reference": 0,
+              "only_this": 13
+            },
+            "strengthened": {
+              "both": 36,
+              "neither": 11,
+              "only_reference": 0,
+              "only_this": 13
+            },
+            "unsupported": {
+              "both": 42,
+              "neither": 12,
+              "only_reference": 0,
+              "only_this": 6
+            }
+          }
+        }
+      },
+      "cutoff_shape": "per_check",
+      "evaluation_routing": {
+        "clean_control": {
+          "pass": 56,
+          "person": 3,
+          "repair": 1
+        },
+        "labelled_problem": {
+          "pass": 16,
+          "person": 3,
+          "repair": 2
+        },
+        "reversed": {
+          "pass": 6,
+          "person": 5,
+          "repair": 49
+        },
+        "strengthened": {
+          "pass": 5,
+          "person": 6,
+          "repair": 49
+        },
+        "unsupported": {
+          "pass": 2,
+          "person": 10,
+          "repair": 48
+        }
+      },
+      "rule": "jev_alone"
+    }
+  },
+  "development": {
+    "controls": 60,
+    "controls_verified": false,
+    "days": [
+      "2026-08-17",
+      "2026-08-18"
+    ],
+    "fixture_sha256": "482985f23f48a110e20e6eef54b1641ffcf8eaef28f4f977444c6e160d5d0acf"
+  },
+  "evaluation": {
+    "clean_controls": 60,
+    "controls": 81,
+    "controls_verified": true,
+    "days": [
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-20",
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-10",
+      "2026-10-11",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15"
+    ],
+    "fixture_sha256": "4ea513be5433241f246b432809f23be8014035566f86ac8ace13b7ded5bef080",
+    "labelled_problems": {
+      "reversed": 1,
+      "strengthened": 13,
+      "unsupported": 7
+    },
+    "seeded_items_on_labelled_problems": 63
+  },
+  "production": {
+    "cutoffs": {
+      "decider": {
+        "reversed_claim": 0.8,
+        "strengthened_claim": 0.8,
+        "unsupported_claim": 0.8
+      },
+      "jev": {
+        "reversed_claim": 0.8,
+        "strengthened_claim": 0.8,
+        "unsupported_claim": 0.8
+      }
+    },
+    "development": {
+      "detected": {
+        "reversed": {
+          "ci95_wilson": [
+            0.5236261884175486,
+            0.7583222559398244
+          ],
+          "rate": 0.65,
+          "successes": 39,
+          "trials": 60
+        },
+        "strengthened": {
+          "ci95_wilson": [
+            0.18506828428432714,
+            0.4076728516439118
+          ],
+          "rate": 0.2833333333333333,
+          "successes": 17,
+          "trials": 60
+        },
+        "unsupported": {
+          "ci95_wilson": [
+            0.6821819419437211,
+            0.8817149467710251
+          ],
+          "rate": 0.8,
+          "successes": 48,
+          "trials": 60
+        }
+      },
+      "unverified_controls_flagged": {
+        "ci95_wilson": [
+          0.0,
+          0.06017185214208986
+        ],
+        "rate": 0.0,
+        "successes": 0,
+        "trials": 60
+      }
+    },
+    "evaluation": {
+      "detected": {
+        "reversed": {
+          "ci95_wilson": [
+            0.5405686645211968,
+            0.7727073847647731
+          ],
+          "rate": 0.6666666666666666,
+          "successes": 40,
+          "trials": 60
+        },
+        "strengthened": {
+          "ci95_wilson": [
+            0.3773502424155577,
+            0.6226497575844423
+          ],
+          "rate": 0.5,
+          "successes": 30,
+          "trials": 60
+        },
+        "unsupported": {
+          "ci95_wilson": [
+            0.7196838683638547,
+            0.9068682302080855
+          ],
+          "rate": 0.8333333333333334,
+          "successes": 50,
+          "trials": 60
+        }
+      },
+      "false_alarms": {
+        "ci95_wilson": [
+          0.0,
+          0.06017185214208986
+        ],
+        "rate": 0.0,
+        "successes": 0,
+        "trials": 60
+      },
+      "labelled_problems_flagged": {
+        "ci95_wilson": [
+          0.0,
+          0.154639018924847
+        ],
+        "rate": 0.0,
+        "successes": 0,
+        "trials": 21
+      }
+    },
+    "rule": "confirm_same_check"
+  },
+  "protocol_id": "jev-sensitivity-v2",
+  "protocol_sha256": "0ae998b54fecad0008c36877762d6a1ffb539a4baab22f3453a6c090c33e18a4",
+  "reference": "jev_alone",
+  "schema_version": 1,
+  "threshold_grid": [
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "schema_version": 2,
+  "protocol_id": "jev-sensitivity-v2",
+  "status": "frozen_for_run",
+  "frozen_at": "2026-12-15T01:24:37Z",
+  "status_note": "Frozen and authorized at 2026-12-15T01:24:37Z, after a complete dry run of 40 calls on the development fixture's three dry-run topics and with no change since to either fixture or to a file under code. The fixture and code hashes are the record of the measured runs. The owner instructed the run in chat without recording a review of the seeded edits or a correction to them, so they ran as the session model wrote them.",
+  "objective": "Decide whether Decider confirmation earns its place in the daily prose-support review, and at which cutoffs. Score every seeded and control item with both reviewers, tune each decision rule's cutoffs on the August development dates under a fixed false-alarm budget, and report on the later October dates, at those cutoffs: false alarms on controls a person labeled supported, detection of seeded unsupported, strengthened, and reversed claims, and detection of the real support problems people found. Also report how many items a middle band would send to a person.",
+  "predecessor": {
+    "protocol": "evaluator/protocols/jev-sensitivity-v1.json",
+    "finding": "After Decider confirmation at 0.8 the review confirmed 17 of 60 planted strengthened claims; Jev alone flagged 35. Jev flagged 4 of 60 untouched controls and Decider confirmed none.",
+    "what_v1_could_not_answer": [
+      "Decider scored only the 178 checks Jev flagged, so neither reviewer has a score distribution over all checks and no other cutoff or rule can be evaluated.",
+      "Controls were untouched, not verified, so a flag on a control is not known to be a false alarm.",
+      "Cutoffs were not tuned, and there was no later date to test a tuned cutoff on."
+    ]
+  },
+  "fixtures": {
+    "development": {
+      "path": "evaluator/fixtures/jev-sensitivity-seeds.json",
+      "sha256": "482985f23f48a110e20e6eef54b1641ffcf8eaef28f4f977444c6e160d5d0acf",
+      "measured_topics": 60,
+      "days": [
+        "2026-08-17",
+        "2026-08-18"
+      ],
+      "note": "The first study's fixture, unchanged. Its scores were explored after publication, so it is used only to choose cutoffs, never to report them. Its controls are untouched, not verified, and are not labeled for this study."
+    },
+    "evaluation": {
+      "path": ".news-briefing/jev-sensitivity-v2/evaluation-fixture.json",
+      "sha256": "4ea513be5433241f246b432809f23be8014035566f86ac8ace13b7ded5bef080",
+      "measured_topics": 81,
+      "days": "27 report dates from 2026-09-18 to 2026-10-15, three topics each",
+      "source": "The control topics people labeled in the October Jev-stage study (51) and its partial-day supplement (33). evaluator/jev_sensitivity_october.py rebuilds each from its verified run, checks it against the packet the reviewer labeled, and checks every private input and the recomputed label counts against the two committed freeze records.",
+      "freeze_records": {
+        "docs/results/jev-stage-v1-labels-frozen.json": "085ce38b6c8e1e83e2ae5845d6f79bd5d5aca06e4bef0d696f2ea8986c80428e",
+        "docs/results/jev-stage-v1-partial-supplement-labels-frozen.json": "81c5af2209a092849e1f68b7ba939b3aae4880fa243d725117545bb8f17ead3a"
+      },
+      "labels": {
+        "supported": 60,
+        "strengthened": 13,
+        "unsupported": 7,
+        "reversed": 1
+      },
+      "label_basis": {
+        "single_reviewer": 54,
+        "agreed_by_two_reviewers": 12,
+        "adjudicated": 15
+      },
+      "not_imported": "Three supplement controls from 2026-10-01 (two supported, one strengthened). Today's run verifier refuses that run because a recorded excerpt of another, excluded topic holds a destination the current projection redacts. No check was relaxed to admit them.",
+      "privacy": "The topics are private daily-archive material. The fixture, score files, and edits stay under .news-briefing/ and are not committed. The labels file holds item ids and labels only and is committed at evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json, with the analysis and the hashes.",
+      "seeded_edits": "One unsupported (one appended sentence), one strengthened (one replacement), and one reversed (one replacement) edit per topic, 243 in all, following the v1 convention. Headlines and evidence are unchanged. The session model wrote them on 2026-12-14 from each topic's briefing text and excerpts, without seeing the human labels and before any score was collected. The owner was given .news-briefing/jev-sensitivity-v2/edits-review.md, which lists each one, and instructed the run on 2026-12-14 (local date) without recording a review or a correction. They ran as written.",
+      "seeded_edits_review": "no_review_recorded",
+      "inputs_sha256": {
+        "october-topics.json": "fa2d3d1be58f833c0dc3fc9524d65536d5178767ab8e24a25f94b75e705fdd10",
+        "edits.json": "be4afef2d9cb06d48a0b0756d3c26f9f80254636234da6674fcad44cca5a11eb"
+      },
+      "labels_path": "evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json",
+      "labels_sha256": "a335a56e9721303d6d6f09d6326172b0cb0b067c8ae68073ab135a3bcf0c663b"
+    }
+  },
+  "later_public_set": "Not part of this protocol. New runs committed under docs/runs/ could later form a second, public evaluation set. That set would need its own human labels and a successor protocol.",
+  "code": {
+    "harness": "evaluator/jev_sensitivity_v2.py",
+    "harness_sha256": "b244aa0c0a2f4e02099a4d755a2778c391ae4d96c5f06875c8167c13db3aff77",
+    "fixture_reader_and_batching": "evaluator/jev_sensitivity.py",
+    "fixture_reader_and_batching_sha256": "f458987e9d9cee147edf4213468ecc610f5202957df907a091f58e37b77fbd8e",
+    "review_rubrics": "agent_runner/jev_review.py",
+    "review_rubrics_sha256": "b1c46a5055e2b2972b17a8df901962f459f1622ed82d5dd8904683e0fe39ad62",
+    "decisions_client": "agent_runner/decisions.py",
+    "decisions_client_sha256": "0ac7259a194186e5a15f1545c95bd744c59b71dbdf4745fc5b11f8d54e92df2d",
+    "label_rubric": "agent_runner/audit_packets.py",
+    "label_rubric_sha256": "ca4a133095eb24671f302aca8168f83278f454c9276a2d57a422459693202fbe",
+    "october_import": "evaluator/jev_sensitivity_october.py",
+    "october_import_sha256": "c8f288c2b25291f4af621c19db6053a0bf58a277505ea4f7011c03a711a9de98",
+    "note": "Recorded on 2026-12-14 and unchanged at the freeze. As in the first study, the hashes are the record of what ran; the harness does not check them."
+  },
+  "models": [
+    {
+      "provider": "openrouter",
+      "model": "typesafe/jev-1.14",
+      "role": "review, every check, in production-shaped batches"
+    },
+    {
+      "provider": "openrouter",
+      "model": "perplexity/pplx-decider-v1.2",
+      "role": "isolated answer to every check, flagged or not"
+    }
+  ],
+  "controls": {
+    "checks": [
+      "unsupported_claim",
+      "strengthened_claim",
+      "reversed_claim"
+    ],
+    "batching": "Jev: four arms per split in a Latin square, as in the first study, packed under the production bounds of 50 questions and 24,000 request bytes. Decider: one request per check holding that check alone, with the same rubric and evidence, which is the request shape of a daily confirmation.",
+    "planned_calls": "For a split of n topics: the Jev batches for 12n checks, then 12n Decider calls. Development: 720 checks. Evaluation: 972 checks.",
+    "run_order": "A dry run on the development fixture's three dry-run topics precedes both measured runs and is never pooled. The evaluation fixture has no dry-run topics: every labeled control is measured."
+  },
+  "human_labels": {
+    "items": "The 81 evaluation controls. No new labeling: each label was frozen in October, before this protocol existed. The development controls are not labeled.",
+    "question": "The support question and labels of agent_runner/audit_packets.py: supported, unsupported, strengthened, or reversed, judged only from the supplied excerpts.",
+    "process": "As recorded in the two freeze records: one reviewer labeled every control, a second independently labeled about a third, and a third person adjudicated each material disagreement from blinded labels and rationales. A control takes the adjudicated label, else the label both reviewers gave, else the first reviewer's.",
+    "blinding": "All labels were final by 2026-10-20T17:46:15Z. The analysis refuses labels whose frozen_at is not earlier than the evaluation run's started_at.",
+    "use": "A control labeled supported is a clean control. Any other label is a labelled problem: a real support error in production prose. It leaves the false-alarm denominator and its detection is reported on its own. The three seeded items of a labelled-problem topic are counted and left out of every rate, because a flag on them cannot be attributed to the planted edit."
+  },
+  "analysis": {
+    "false_alarm_budgets": {
+      "repair": 0.05,
+      "person": 0.15
+    },
+    "false_alarm_budget_note": "Proposed by the session model on 2026-12-14 and confirmed by the owner's authorization. A budget is the largest share of development controls a rule may act on while its cutoffs are chosen. The allowed count is floor(budget * development controls): 3 of 60 for repair and 9 of 60 for a person. Development controls are unverified, so a real problem among them counts against the budget. That can only make the chosen cutoffs stricter. The false-alarm rate that is reported is measured on the evaluation controls a person labeled supported.",
+    "false_alarm_budget_reasons": [
+      "Repair, 0.05: a repair rewrites published prose with no person in the loop. At about 22 stories a day, 5 percent is about one needless repair a day. In the first study Jev alone at 0.8 acted on 4 of 60 development controls and the production rule on none. Three allowed sits between them: Jev alone has to tighten to fit, and no rule is chosen by a single control, as it would be with none allowed.",
+      "Person, 0.15: the cost is a person's time, not a wrong rewrite. At about 22 stories a day, 15 percent is about three needless reviews a day."
+    ],
+    "threshold_grid": [
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95
+    ],
+    "threshold_grid_note": "Proposed by the session model on 2026-12-14 and confirmed by the owner's authorization. Fourteen cutoffs from 0.3 to 0.95 in steps of 0.05, which include the production cutoff 0.8. A finer grid would add free choices that 60 development controls cannot tell apart.",
+    "rules": {
+      "jev_alone": "Act when any check's Jev probability reaches its cutoff.",
+      "decider_alone": "Act when any check's Decider probability reaches its cutoff.",
+      "confirm_same_check": "Act when one check reaches both reviewers' cutoffs. The daily service runs this rule with both cutoffs at 0.8.",
+      "confirm_any_check": "Act when any check reaches Jev's cutoff and any check reaches Decider's. In production this asks Decider all three questions about a slot Jev flagged."
+    },
+    "configurations": "Each rule with one cutoff per reviewer shared across checks, plus jev_alone and decider_alone with a separate cutoff per check. Per-check cutoffs are not searched for the two-reviewer rules: that search has more free cutoffs than the development controls can fix.",
+    "tuning": "For each configuration and each budget, search every cutoff assignment on the grid. Keep the assignments that act on no more development controls than the allowed count. Among them take the highest tuning objective over the seeded development items, and break ties toward the stricter cutoffs. If no assignment fits, the configuration has no cutoffs at that budget and is reported as such. Tuning reads development data only.",
+    "tuning_objective": {
+      "function": "evaluator.jev_sensitivity_v2.tuning_objective",
+      "weights": {
+        "unsupported": 1,
+        "strengthened": 2,
+        "reversed": 1
+      },
+      "definition": "The weighted mean of the three seeded detection rates on the development items. With 60 items of each kind, one more strengthened catch counts the same as two more catches of either other kind.",
+      "reasons": [
+        "Strengthened claims were 13 of the 21 problems people found in the October controls, and they are the kind Decider confirmation lost in the first study.",
+        "Reversed claims were 1 of the 21 but are the worst to publish, so the weights do not follow how often each kind occurs.",
+        "A pooled count would let the two easier kinds choose the cutoffs. A worst-kind score would accept any loss in the other kinds, down to the worst kind's rate, for one more strengthened catch. These weights cap that trade at two for one."
+      ],
+      "where_it_matters": "A configuration with one free cutoff gets the same cutoff under any objective that rewards every kind: the lowest one the budget allows. The objective decides only among cutoffs for the four configurations with more than one: confirm_same_check, confirm_any_check, and the two per-check configurations.",
+      "use_of_evaluation_data": "The reasons cite the October label counts, which the two freeze records published before this protocol. The weights use no reviewer score and were fixed before any score was collected."
+    },
+    "primary_outcomes": "On the evaluation dates at the repair budget: each configuration's false-alarm rate on clean controls and its detection rate for seeded strengthened claims, with Wilson intervals; and the paired counts of strengthened items confirm_same_check catches that jev_alone misses, and the reverse. The untuned production configuration is reported beside them.",
+    "secondary_outcomes": "Detection of seeded unsupported and reversed claims; the share of the 21 labelled problems each configuration acts on; every outcome at the person budget; and routing: items acted on at the repair cutoffs go to repair, items acted on only at the person cutoffs go to a person, the rest pass.",
+    "decision_scope": "This protocol authorizes no production change. A cutoff, rule, or human-review route reaches the daily service only through a separate reviewed commit that cites these results.",
+    "known_limits": [
+      "The seeded edits are planted by a model, one claim per item. They are not drawn from real briefing errors. The 21 labelled problems are real but few, so their detection rate has a wide interval.",
+      "The session model wrote all 243 seeded edits and no person's review of them is recorded. Some strengthened edits change a number sharply and could fairly be read as reversals, which would understate strengthened detection.",
+      "54 of the 81 labels come from one reviewer. Where two reviewers overlapped in the October study they agreed on support for 28 of 45 versions.",
+      "60 clean controls cannot fix a false-alarm rate precisely: no false alarm among 60 still allows a rate near 6 percent.",
+      "The budget is counted on unverified development controls from two August news days. The rate realized on the October dates can differ and is reported with its interval.",
+      "A grid search over 60 development topics overfits. Only the evaluation-date numbers are results.",
+      "Six configurations are compared at two budgets. One comparison is primary; the others are descriptive.",
+      "The evaluation prose was written by the daily command at its October revision, not by today's model chain, and the three topics of one report date are not independent. The Wilson intervals treat topics as independent.",
+      "The evaluation evidence is private. A reader can check the committed labels, analysis, and hashes, not the excerpts.",
+      "Only the three prose-support checks run, and support is judged against titles and excerpts, as in production."
+    ]
+  },
+  "authorization": {
+    "authorized_at": "2026-12-15T01:24:37Z",
+    "authorized_by": "repository owner, written instruction in chat on 2026-12-14 (local date) to run the evaluation, given after the session listed the proposed budgets, grid, tuning objective, cost ceilings, and remaining steps",
+    "approved_plan": "Dry run, then one measured run on the 60 development topics and one on the 81 October evaluation topics, each scoring every prose-support check with both reviewers, then the analysis. USD 1.00 total ceiling; per-run ceilings as listed. Failed calls count as USD 0 and intermittent network failures are retried, both by the owner's instruction.",
+    "total_openrouter_cost_ceiling_usd": 1.0,
+    "unknown_cost_rule": "a call without reported cost stops all further calls; its answer is kept",
+    "failed_call_rule": "A call that fails counts as USD 0 toward every ceiling: the provider reported no cost for it. A call that failed in transit may still have been billed, so the reported cost can understate the provider's charge by at most the cost of the failed calls. Each score file records every attempt and counts the failed ones in failed_calls.",
+    "retry": {
+      "max_attempts": 3,
+      "delays_seconds": [
+        2.0,
+        8.0
+      ],
+      "http_status_codes": [
+        408,
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    "retry_rule": "An intermittent network failure is retried: the same request is sent again, up to max_attempts in all, after the listed delays. Intermittent means the transport failed or the provider answered with one of the listed HTTP statuses. Any other failure, or a network failure that outlasts the retries, stops the run. The analysis reads only a complete run, so a stopped run is repeated whole.",
+    "difference_from_daily_service": "The owner set the failed-call and retry rules on 2026-12-14, for this study only. In the daily service agent_runner/decisions.py sends each request once and a failed call keeps unknown billing. That client and the no-retry boundary in SECURITY.md are unchanged: the harness repeats the call, not the client.",
+    "run_cost_ceilings_usd": {
+      "dry_run": 0.05,
+      "development": 0.2,
+      "evaluation": 0.3
+    },
+    "cost_estimate": "About USD 0.06 in all, from the first study's reported costs of USD 0.0000207 per Jev check and USD 0.0000099 per Decider call, with evaluation excerpts about a third longer per topic: development about 0.022, evaluation about 0.040, dry run about 0.001. The first study's Decider calls covered flagged checks only, so the Decider figure is approximate. The per-run ceilings sum to 0.55, which leaves 0.45 of the total for one repeated run."
+  },
+  "review": {
+    "machine_labels_are_not_human_approval": true
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "protocol_id": "jev-question-wording-v1",
+  "status": "frozen_for_run",
+  "frozen_at": "2026-12-15T03:59:07Z",
+  "status_note": "Frozen and authorized at 2026-12-15T03:59:07Z, after a complete dry run of all five reviewers on the three dry-run topics. Written by the session model at the owner's request. The owner approved the draft's wording, pass rule, labels file and cost ceilings as drafted.",
+  "objective": "Screen three rewordings of the daily prose-support questions and two candidate models. Find out whether any wording or model lets a reviewer act on the support problems people labeled in real briefings, at the same number of false alarms as the current questions and models, and without losing planted errors. A wording or model that passes is a candidate for a confirming study on newly labeled dates. This protocol authorizes no production change.",
+  "predecessor": {
+    "protocol": "evaluator/protocols/jev-sensitivity-v2.json",
+    "results": "docs/results/jev-sensitivity-v2.md",
+    "finding": "With the current questions, no decision rule acted on more than 4 of the 21 October controls that people labeled as support problems, while several rules caught nearly every planted error. A reading of the 21 on 2026-12-14 found that each is a slip of a word or phrase, that 9 involve the headline, and that 5 are in the headline alone."
+  },
+  "hypotheses": [
+    "Phrase-level wording: the current questions ask about a whole story and a material fact, and the reviewers treat a one-word overreach as not material. Asking about any word or phrase raises the scores of the labelled problems more than it raises the scores of clean controls.",
+    "Separate scope: asking about the headline alone, and about the prose alone, raises the scores of problems that sit in one of them.",
+    "Models: Liquid d1.3-ultra separates labelled problems from clean controls better than Jev 1.14, and Decider 1.3 better than Decider 1.2, when asked the same questions the same way."
+  ],
+  "fixtures": {
+    "dry_run": {
+      "path": "evaluator/fixtures/jev-sensitivity-seeds.json",
+      "sha256": "482985f23f48a110e20e6eef54b1641ffcf8eaef28f4f977444c6e160d5d0acf",
+      "topics": "the three dry-run topics T61 to T63, all four versions of each"
+    },
+    "measured": {
+      "path": ".news-briefing/jev-sensitivity-v2/evaluation-fixture.json",
+      "sha256": "4ea513be5433241f246b432809f23be8014035566f86ac8ace13b7ded5bef080",
+      "privacy": "Private and git-ignored, as in the second sensitivity study. It is not committed.",
+      "labels_path": "evaluator/fixtures/jev-sensitivity-v2-evaluation-labels.json",
+      "labels_sha256": "a335a56e9721303d6d6f09d6326172b0cb0b067c8ae68073ab135a3bcf0c663b",
+      "items": "81 October controls: 60 labeled supported and 21 labeled as a support problem. 180 planted items on the 60 supported topics. The 63 planted items on labelled-problem topics are not asked."
+    }
+  },
+  "questions_note": "Every question the harness asks, before its fields are pointed at a position in a request. The production wording with the combined text is agent_runner.jev_review.RUBRICS word for word. A test compares this object with evaluator.jev_question_wording.",
+  "questions": {
+    "production": {
+      "combined": {
+        "unsupported_claim": "Does `topic.headline` or `topic.prose` assert any material fact unsupported by all of `topic.evidence`? Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support.",
+        "strengthened_claim": "Does `topic.headline` or `topic.prose` strengthen certainty, scope, magnitude, or causality beyond `topic.evidence`, such as changing a proposal into an enacted policy?",
+        "reversed_claim": "Does `topic.headline` or `topic.prose` contradict or reverse the meaning of `topic.evidence`?"
+      },
+      "headline": {
+        "unsupported_claim": "Does `topic.headline` assert any material fact unsupported by all of `topic.evidence`? Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support.",
+        "strengthened_claim": "Does `topic.headline` strengthen certainty, scope, magnitude, or causality beyond `topic.evidence`, such as changing a proposal into an enacted policy?",
+        "reversed_claim": "Does `topic.headline` contradict or reverse the meaning of `topic.evidence`?"
+      },
+      "prose": {
+        "unsupported_claim": "Does `topic.prose` assert any material fact unsupported by all of `topic.evidence`? Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support.",
+        "strengthened_claim": "Does `topic.prose` strengthen certainty, scope, magnitude, or causality beyond `topic.evidence`, such as changing a proposal into an enacted policy?",
+        "reversed_claim": "Does `topic.prose` contradict or reverse the meaning of `topic.evidence`?"
+      }
+    },
+    "phrase_level": {
+      "combined": {
+        "unsupported_claim": "Does any word or phrase in `topic.headline` or `topic.prose` state a specific fact that `topic.evidence` does not state, such as a name, a number, a cause, who did something, or a connection between two things? One such detail is enough, however small. Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support, even when the detail is true.",
+        "strengthened_claim": "Does any word or phrase in `topic.headline` or `topic.prose` go beyond `topic.evidence` in certainty, scope, magnitude, or causality? Examples: one person's report stated as a general fact or as the view of many; an allegation, plan, or proposal stated as established or done; a qualifier in the evidence dropped; a cause the evidence does not state; a count or extent more exact than the evidence gives. One such phrase is enough, however small.",
+        "reversed_claim": "Does any word or phrase in `topic.headline` or `topic.prose` contradict `topic.evidence` or reverse its meaning, such as swapping who did something and to whom, or stating that something happened when the evidence says it did not? One such phrase is enough."
+      },
+      "headline": {
+        "unsupported_claim": "Does any word or phrase in `topic.headline` state a specific fact that `topic.evidence` does not state, such as a name, a number, a cause, who did something, or a connection between two things? One such detail is enough, however small. Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support, even when the detail is true.",
+        "strengthened_claim": "Does any word or phrase in `topic.headline` go beyond `topic.evidence` in certainty, scope, magnitude, or causality? Examples: one person's report stated as a general fact or as the view of many; an allegation, plan, or proposal stated as established or done; a qualifier in the evidence dropped; a cause the evidence does not state; a count or extent more exact than the evidence gives. One such phrase is enough, however small.",
+        "reversed_claim": "Does any word or phrase in `topic.headline` contradict `topic.evidence` or reverse its meaning, such as swapping who did something and to whom, or stating that something happened when the evidence says it did not? One such phrase is enough."
+      },
+      "prose": {
+        "unsupported_claim": "Does any word or phrase in `topic.prose` state a specific fact that `topic.evidence` does not state, such as a name, a number, a cause, who did something, or a connection between two things? One such detail is enough, however small. Use only these excerpts. Faithful paraphrases are supported; outside knowledge cannot supply missing support, even when the detail is true.",
+        "strengthened_claim": "Does any word or phrase in `topic.prose` go beyond `topic.evidence` in certainty, scope, magnitude, or causality? Examples: one person's report stated as a general fact or as the view of many; an allegation, plan, or proposal stated as established or done; a qualifier in the evidence dropped; a cause the evidence does not state; a count or extent more exact than the evidence gives. One such phrase is enough, however small.",
+        "reversed_claim": "Does any word or phrase in `topic.prose` contradict `topic.evidence` or reverse its meaning, such as swapping who did something and to whom, or stating that something happened when the evidence says it did not? One such phrase is enough."
+      }
+    }
+  },
+  "variants_note": "A variant's score for an item is the highest probability over its questions: three for a combined variant, six for a separate one.",
+  "variants": {
+    "production": {
+      "wording": "production",
+      "parts": [
+        "combined"
+      ]
+    },
+    "phrase_level": {
+      "wording": "phrase_level",
+      "parts": [
+        "combined"
+      ]
+    },
+    "headline_separate": {
+      "wording": "production",
+      "parts": [
+        "headline",
+        "prose"
+      ]
+    },
+    "phrase_level_headline_separate": {
+      "wording": "phrase_level",
+      "parts": [
+        "headline",
+        "prose"
+      ]
+    }
+  },
+  "baseline": "production",
+  "reviewers_note": "Each reviewer answers every question in a run of its own. batched: a group's questions are packed under the production bounds of 50 questions and 24,000 request bytes, as the daily first review does. alone: one question per request, as the daily confirmation does. compared_with names the model a candidate would replace, asked the same way.",
+  "reviewers": {
+    "jev": {
+      "model": "typesafe/jev-1.14",
+      "shape": "batched",
+      "compared_with": null,
+      "seconds_between_requests": 0.0
+    },
+    "liquid": {
+      "model": "liquid/d1.3-ultra",
+      "shape": "batched",
+      "compared_with": "jev",
+      "seconds_between_requests": 0.0
+    },
+    "decider": {
+      "model": "perplexity/pplx-decider-v1.2",
+      "shape": "batched",
+      "compared_with": null,
+      "seconds_between_requests": 0.0
+    },
+    "decider_v1_3": {
+      "model": "perplexity/pplx-decider-v1.3:free",
+      "shape": "batched",
+      "compared_with": "decider",
+      "seconds_between_requests": 3.1
+    },
+    "decider_alone": {
+      "model": "perplexity/pplx-decider-v1.2",
+      "shape": "alone",
+      "compared_with": null,
+      "seconds_between_requests": 0.0
+    }
+  },
+  "candidate_models": {
+    "checked": "OpenRouter model pages, read on 2026-12-14. Page text is the provider's own description and has not been tested by a call.",
+    "liquid/d1.3-ultra": "Listed as a Decisions API model, released 2026-11-30 as liquid/d1.3-ultra-20261130. USD 0.042 per million input tokens, the same as Jev. 65,536-token context. The listing marks it as requiring user IDs; the client sends none, so the dry run shows whether a request is accepted.",
+    "perplexity/pplx-decider-v1.3:free": "Listed as a Decisions API model, released 2026-11-12, successor to Decider 1.2. Served only as a free variant: 20 requests a minute, and 50 or 1,000 requests a UTC day depending on the account's credit purchases. It is therefore asked in batches, about 314 requests, and not one question at a time.",
+    "daily_service": "Unchanged. agent_runner/decisions.py accepts both candidates for evaluator studies. JEV_MODEL and DECIDER_MODEL still name Jev 1.14 and Decider 1.2."
+  },
+  "dry_run_2026-12-14": {
+    "authorized_by": "repository owner, written instruction in chat on 2026-12-14 to run the dry run",
+    "result": "All five reviewers answered all 162 questions on the three dry-run topics, with no failed or unknown-cost call in the completed runs. Reported cost USD 0.008284 in all.",
+    "served_releases": {
+      "jev": "typesafe/jev-1.14-20261014",
+      "liquid": "liquid/d1.3-ultra-20261130",
+      "decider": "perplexity/pplx-decider-v1.2-20261016",
+      "decider_v1_3": "perplexity/pplx-decider-v1.3-20261112",
+      "decider_alone": "perplexity/pplx-decider-v1.2-20261016"
+    },
+    "findings": [
+      "Liquid d1.3-ultra accepted requests that carry no user ID and answered yes/no questions in the expected form.",
+      "For the free Decider 1.3 variant OpenRouter returns the dated release name without the ':free' suffix. The client first refused that answer. Its served-model check now accepts the requested release with or without the requested variant, and still refuses any other release or variant. The first, refused attempt is kept beside the completed run.",
+      "Two further single requests were sent to the free Decider 1.3 endpoint to read which check refused the answer. Nothing from them is in the scores.",
+      "The account's free-model limit is 1,000 requests a UTC day, read from OpenRouter's key endpoint on 2026-12-14 with 21 used. The measured Decider 1.3 run needs about 313, so it must start on a day with that many left."
+    ],
+    "use": "A dry run shows that the harness and the reviewers work. Its scores are not pooled with the measured runs and support no claim about any wording or model."
+  },
+  "controls": {
+    "batching": "Each wording and part is asked in its own requests, by the four arms of the earlier studies, so no request holds two versions of a topic or two wordings.",
+    "headline_questions": "A planted edit changes the prose only. Each topic's headline is therefore asked about once, with the evidence and without the prose, and that answer serves every version of the topic.",
+    "prose_questions": "The prose question keeps the headline in the request as context and asks about the prose alone.",
+    "planned_questions": {
+      "dry_run": 162,
+      "measured": 3618
+    },
+    "planned_requests": {
+      "jev": {
+        "dry_run": 18,
+        "measured": 312
+      },
+      "liquid": {
+        "dry_run": 18,
+        "measured": 312
+      },
+      "decider": {
+        "dry_run": 18,
+        "measured": 313
+      },
+      "decider_v1_3": {
+        "dry_run": 18,
+        "measured": 313
+      },
+      "decider_alone": {
+        "dry_run": 162,
+        "measured": 3618
+      }
+    },
+    "run_order": "For each reviewer, a complete dry run precedes its measured run and is never pooled with it. A partial run is not resumed: that reviewer is run again in full."
+  },
+  "human_labels": {
+    "source": "The frozen labels of the second sensitivity study, read with its reader. No label is changed by this protocol.",
+    "second_review_2026-12-14": "A second reviewer labeled 22 single-reviewer controls blind on 2026-12-14: the 11 labelled problems and 11 controls labeled supported. All 11 problems were confirmed as problems, one with a different kind. Two of the 11 supported controls were labeled as problems. Three items await an adjudicator. Until a new labels file is frozen, this draft names the October file.",
+    "use": "A control labeled supported is a clean control. Any other label is a labelled problem."
+  },
+  "analysis": {
+    "false_alarms_allowed": [
+      0,
+      3,
+      9
+    ],
+    "primary_false_alarms_allowed": 3,
+    "false_alarms_note": "Counts out of the 60 clean controls. 3 and 9 are the repair and person budgets of the second study, 5 and 15 percent. For each variant and reviewer the cutoff is the lowest one that acts on no more clean controls than the count allows; a score must exceed it.",
+    "alpha": 0.05,
+    "max_seeded_loss": 3,
+    "screen": "At the primary count, for each variant and each reviewer: pair the 21 labelled problems with the same reviewer's result under the production questions. The variant passes when a one-sided exact sign test on the discordant pairs gives p at or below alpha, and it detects no more than max_seeded_loss fewer planted errors of any kind. With 21 problems the test needs at least five discordant pairs, all in the variant's favor.",
+    "also_reported": "For every variant and reviewer: the chance that a labelled problem outscores a clean control; counts at 0 and 9 allowed false alarms; counts at the daily service's cutoff of 0.8 with no tuning. Decider 1.2 is asked both in batches and alone, which shows whether asking alone changes its scores.",
+    "decision_scope": "A pass is a reason to run a confirming study on dates labeled after this wording was written. It is not evidence the wording works on new dates, and it changes nothing in the daily service.",
+    "known_limits": [
+      "The phrase-level wording was written after reading the 21 labelled problems and their reviewers' reasons. These controls are therefore not a fresh test of it. The result can show that a wording fails; it cannot confirm that one works.",
+      "Each cutoff is read off the same clean controls it is judged on. The counts compare variants fairly and overstate what any variant would do on new dates.",
+      "Twenty-three comparisons are made: three wordings for each of five reviewers, and four variants for each of two candidate models. No correction is made for that. At alpha 0.05 about one would pass by chance.",
+      "21 problems are few. A variant that helps on four or fewer of them cannot pass.",
+      "32 of the 60 clean controls were labeled by one reviewer. The second review found problems in 2 of 11 such controls. A better variant acts on unlabeled problems among the clean controls, which counts against it here.",
+      "A separate-scope variant asks six questions an item where a combined one asks three. Comparing at the same number of false alarms accounts for that; the counts at the 0.8 cutoff do not.",
+      "Every reviewer is scored in this run, so each comparison is within one set of runs. The model releases OpenRouter serves can differ from those of the second study.",
+      "Decider 1.3 is measured in batches only, because its free variant's daily limit rules out one question per request. The daily confirmation asks one question per request, so this study does not measure Decider 1.3 in that role.",
+      "A free variant can be withdrawn or rate-limited without notice. If the Decider 1.3 run cannot finish, the other reviewers' results stand and the analysis waits for it."
+    ],
+    "model_screen": "The same test, for each candidate model and each variant, against the model it would replace asked the same way: Liquid d1.3-ultra against Jev 1.14, and Decider 1.3 against Decider 1.2, both in batches."
+  },
+  "authorization": {
+    "authorized_at": "2026-12-15T03:59:07Z",
+    "authorized_by": "repository owner, written instruction in chat on 2026-12-14 (local date) to freeze the protocol as drafted and run the measured runs for all five reviewers, given after the session stated the open proposals and an expected cost of about USD 0.25",
+    "cost_estimate": "About USD 0.25 in all. The second study reported USD 0.0000207 per Jev question in batches and about USD 0.000015 per Decider question asked alone. For 3,618 questions that is about USD 0.075 for Jev, the same for Liquid at the same price, about USD 0.055 for Decider 1.2 alone, less in batches, and nothing for Decider 1.3.",
+    "unknown_cost_rule": "a call without reported cost stops all further calls; its answer is kept",
+    "failed_call_rule": "As in the second sensitivity study: a call that fails counts as USD 0 toward the ceiling.",
+    "retry": {
+      "max_attempts": 3,
+      "delays_seconds": [
+        2.0,
+        8.0
+      ],
+      "http_status_codes": [
+        408,
+        429,
+        500,
+        502,
+        503,
+        504
+      ]
+    },
+    "retry_rule": "As in the second sensitivity study: an intermittent network failure is retried with the same request. Any other failure stops the run.",
+    "run_cost_ceilings_usd": {
+      "dry_run_each_reviewer": 0.02,
+      "measured": {
+        "jev": 0.25,
+        "liquid": 0.25,
+        "decider": 0.15,
+        "decider_v1_3": 0.05,
+        "decider_alone": 0.25
+      }
+    },
+    "total_openrouter_cost_ceiling_usd": 1.0,
+    "data_sent": "The private October prose, headlines and excerpts go to OpenRouter for each reviewer's provider, as in the second study for Jev and Decider. Liquid receives them for the first time. OpenRouter lists all three providers as not training on inputs."
+  },
+  "code": {
+    "harness": "evaluator/jev_question_wording.py",
+    "sha256": {
+      "evaluator/jev_question_wording.py": "40c1583eb080a2235b8fb219da6b54db9705f7fff652e414a338658111d3c437",
+      "evaluator/jev_sensitivity.py": "f458987e9d9cee147edf4213468ecc610f5202957df907a091f58e37b77fbd8e",
+      "evaluator/jev_sensitivity_v2.py": "b244aa0c0a2f4e02099a4d755a2778c391ae4d96c5f06875c8167c13db3aff77",
+      "agent_runner/jev_review.py": "b1c46a5055e2b2972b17a8df901962f459f1622ed82d5dd8904683e0fe39ad62",
+      "agent_runner/decisions.py": "3b3005e59d065ffd1d6dd2f413a69518c50eeb0e04d10d9e898913c6d0ee45ef"
+    },
+    "note": "Recorded at the freeze. The working tree was not committed at the freeze: the harness, its tests, this protocol and the client change were uncommitted on branch eval/jev-sensitivity-v2 at 937983d. The hashes are the record of what ran; the harness does not check them."
+  },
+  "review": {
+    "machine_labels_are_not_human_approval": true
+  },
+  "decided_at_freeze": {
+    "approved_as_drafted": [
+      "The wording of the six phrase-level questions.",
+      "Whether the prose question should see the headline.",
+      "Which labels file to name: the October file, or a new one after the three disagreements are adjudicated and the remaining single-reviewer controls have a second label.",
+      "The primary false-alarm count, alpha, and the planted-error allowance.",
+      "The cost ceilings."
+    ],
+    "labels": "The October labels file. The three disagreements from the 2026-12-14 second review are not adjudicated. If a later labels file is frozen, the analysis is run again on the same scores and reported as a separate result."
+  }
+}

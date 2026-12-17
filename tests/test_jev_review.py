@@ -14,8 +14,10 @@ from unittest.mock import MagicMock, patch
 from agent_runner.checkpoint import write_json_atomic
 from agent_runner.decisions import (
     DECIDER_MODEL,
+    DECIDER_V1_3_MODEL,
     ENDPOINT,
     JEV_MODEL,
+    LIQUID_MODEL,
     MAX_RESPONSE_BYTES,
     DecisionsClient,
 )
@@ -95,6 +97,32 @@ class DecisionsTests(unittest.TestCase):
         for alias in ("~typesafe/jev-latest", "~perplexity/pplx-decider-latest", "typesafe/jev-1.13"):
             with self.subTest(alias=alias), self.assertRaises(ValueError):
                 DecisionsClient(alias)
+
+    def test_study_candidates_are_held_to_their_own_release_and_variant(self):
+        for model, served in ((LIQUID_MODEL, "liquid/d1.3-ultra-20261130"),
+                              # What OpenRouter returned for the free variant on 2026-12-14.
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3-20261112"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3-20261112:free"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3:free")):
+            payload = self.payload()
+            payload["model"] = served
+            with self.subTest(model=model, served=served):
+                self.assertEqual(self.evaluate(payload, model)[0]["model"], served)
+        for model, served in ((LIQUID_MODEL, "liquid/d1.3-ultra-20261130:free"),
+                              (LIQUID_MODEL, "liquid/d1.3-20261130"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3-20261112:extended"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3-flash-20261112"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.3-20261112:free:free"),
+                              (DECIDER_V1_3_MODEL, "perplexity/pplx-decider-v1.2-20261016"),
+                              (DECIDER_MODEL, "perplexity/pplx-decider-v1.2-20261016:free"),
+                              (DECIDER_MODEL, "perplexity/pplx-decider-v1.3-20261112:free")):
+            payload = self.payload()
+            payload["model"] = served
+            with self.subTest(model=model, served=served), self.assertRaises(ProviderError):
+                self.evaluate(payload, model)
+
+    def test_the_daily_review_still_uses_the_measured_reviewers(self):
+        self.assertEqual((JEV_MODEL, DECIDER_MODEL), ("typesafe/jev-1.14", "perplexity/pplx-decider-v1.2"))
 
     def test_malformed_answers_and_tool_events_are_rejected(self):
         variants = []

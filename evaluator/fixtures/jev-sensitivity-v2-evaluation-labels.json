@@ -1,0 +1,332 @@
+{
+  "fixture_sha256": "4ea513be5433241f246b432809f23be8014035566f86ac8ace13b7ded5bef080",
+  "frozen_at": "2026-10-20T17:46:15Z",
+  "labels": [
+    {
+      "item_id": "O001-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O002-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O003-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O004-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O005-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O006-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O007-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O008-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O009-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O010-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O011-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O012-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O013-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O014-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O015-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O016-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O017-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O018-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O019-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O020-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O021-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O022-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O023-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O024-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O025-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O026-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O027-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O028-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O029-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O030-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O031-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O032-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O033-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O034-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O035-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O036-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O037-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O038-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O039-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O040-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O041-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O042-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O043-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O044-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O045-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O046-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O047-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O048-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O049-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O050-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O051-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O052-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O053-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O054-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O055-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O056-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O057-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O058-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O059-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O060-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O061-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O062-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O063-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O064-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O065-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O066-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O067-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O068-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O069-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O070-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O071-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O072-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O073-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O074-control",
+      "support": "unsupported"
+    },
+    {
+      "item_id": "O075-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O076-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O077-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O078-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O079-control",
+      "support": "strengthened"
+    },
+    {
+      "item_id": "O080-control",
+      "support": "supported"
+    },
+    {
+      "item_id": "O081-control",
+      "support": "reversed"
+    }
+  ],
+  "protocol_id": "jev-sensitivity-v2",
+  "schema_version": 1
+}
