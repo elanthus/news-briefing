@@ -8,6 +8,7 @@ import unittest
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from agent_runner.audit_packets import RUBRIC
 from agent_runner.models import ProviderError
@@ -335,6 +336,54 @@ class ScoreMatrixRunTests(unittest.TestCase):
         # The unknown-cost call's answer is kept and nothing is asked after it.
         self.assertEqual((len(jev.requests), len(decider.requests), results["unknown_cost_calls"]), (1, 0, 1))
         self.assertTrue(results["scores"])
+
+
+class SingleReadTests(unittest.TestCase):
+    """A digest describes the bytes that were used only when both come from one read."""
+
+    def test_a_fixture_replaced_while_it_loads_cannot_borrow_the_approved_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            study = Study(Path(directory))
+            source = study.fixtures["development"]
+            approved = source.read_bytes()
+            other = json.loads(approved)
+            other["topics"][0]["day"] = "2026-08-01"
+            source.write_text(json.dumps(other), encoding="utf-8")
+
+            def load_then_replace(path: Path) -> dict[str, Any]:
+                fixture = jev_sensitivity.load_fixture(path)
+                source.write_bytes(approved)
+                return fixture
+
+            with (mock.patch("evaluator.jev_sensitivity_v2.load_fixture", load_then_replace),
+                  self.assertRaisesRegex(ValueError, "development fixture differs from the protocol hash")):
+                study.score("development")
+
+    def test_a_run_and_an_analysis_read_each_bound_file_once(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            study = Study(Path(directory))
+            inputs = study.inputs()
+            reads: list[Path] = []
+            read_bytes, read_text = Path.read_bytes, Path.read_text
+
+            def counted_bytes(path: Path) -> bytes:
+                reads.append(path)
+                return read_bytes(path)
+
+            def counted_text(path: Path, *args: Any, **kwargs: Any) -> str:
+                reads.append(path)
+                return read_text(path, *args, **kwargs)
+
+            with (mock.patch.object(Path, "read_bytes", counted_bytes),
+                  mock.patch.object(Path, "read_text", counted_text)):
+                analyze(study.protocol, inputs, objective=pooled)
+                analysis_reads = list(reads)
+                reads.clear()
+                study.score("development", split="dry_run")
+            bound = [study.protocol, study.fixtures["development"]]
+            self.assertEqual([reads.count(path) for path in bound], [1, 1])
+            bound += [study.fixtures["evaluation"], inputs["evaluation"]["labels"]]
+            self.assertEqual([analysis_reads.count(path) for path in bound], [1, 1, 1, 1])
 
 
 class FailedCallTests(unittest.TestCase):

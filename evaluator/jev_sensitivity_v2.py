@@ -26,8 +26,10 @@ import itertools
 import json
 import math
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import date, datetime
 from fractions import Fraction
 from pathlib import Path
@@ -202,8 +204,19 @@ def tune(items: Sequence[Mapping[str, Any]], rule: str, options: Iterable[Cutoff
     return best
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+@contextmanager
+def _snapshot(path: Path) -> Iterator[tuple[Path, str]]:
+    """Read a file once, and yield a private copy of those bytes with their digest.
+
+    The loaders take a path, and the fixture loader is pinned by the first study's
+    protocol. Loading from the copy keeps the digest true of the content that is used,
+    even if another process replaces the file. The copy is removed on exit.
+    """
+    content = path.read_bytes()
+    with tempfile.TemporaryDirectory() as directory:
+        copy = Path(directory) / "snapshot.json"
+        copy.write_bytes(content)
+        yield copy, hashlib.sha256(content).hexdigest()
 
 
 def load_protocol(path: Path) -> dict[str, Any]:
@@ -217,8 +230,8 @@ def load_protocol(path: Path) -> dict[str, Any]:
 
 
 def _bound_fixture(protocol: dict[str, Any], role: str, fixture_path: Path) -> tuple[dict[str, Any], str]:
-    fixture = load_fixture(fixture_path)
-    digest = _sha256(fixture_path)
+    with _snapshot(fixture_path) as (copy, digest):
+        fixture = load_fixture(copy)
     if role not in ROLES:
         raise ValueError(f"role must be one of {ROLES}")
     if protocol.get("fixtures", {}).get(role, {}).get("sha256") != digest:
@@ -281,7 +294,8 @@ def run(
     which ``failed_calls`` counts. An intermittent network failure is retried. Any other
     failure, or a network failure that outlasts the retries, stops the run.
     """
-    protocol = load_protocol(protocol_path)
+    with _snapshot(protocol_path) as (copy, protocol_sha256):
+        protocol = load_protocol(copy)
     fixture, fixture_sha256 = _bound_fixture(protocol, role, fixture_path)
     if split not in SPLITS:
         raise ValueError(f"split must be one of {SPLITS}")
@@ -301,7 +315,7 @@ def run(
     second: DecisionsJudge = confirmer or DecisionsClient(DECIDER_MODEL)
     results: dict[str, Any] = {
         "schema_version": SCORES_SCHEMA_VERSION, "protocol_id": PROTOCOL_ID, "role": role, "split": split,
-        "status": "running", "fixture_sha256": fixture_sha256, "protocol_sha256": _sha256(protocol_path),
+        "status": "running", "fixture_sha256": fixture_sha256, "protocol_sha256": protocol_sha256,
         "model": first.model, "confirmation_model": second.model, "cost_ceiling_usd": cost_ceiling_usd,
         "started_at": utc_now(), "completed_at": None, "calls": [], "scores": [],
         "reported_cost_usd": None, "unknown_cost_calls": None, "failed_calls": None, "stop_reason": None,
@@ -546,19 +560,21 @@ def analyze(protocol_path: Path, inputs: Mapping[str, Mapping[str, Path]], *,
     ``inputs`` maps each role to its ``fixture`` and ``scores`` paths, and the evaluation
     role to its ``labels`` path as well.
     """
-    protocol = load_protocol(protocol_path)
-    protocol_sha256 = _sha256(protocol_path)
+    with _snapshot(protocol_path) as (copy, protocol_sha256):
+        protocol = load_protocol(copy)
     budgets, grid = _plan(protocol)
     fixtures: dict[str, dict[str, Any]] = {}
     digests: dict[str, str] = {}
     items: dict[str, list[dict[str, Any]]] = {}
     for role in ROLES:
         fixtures[role], digests[role] = _bound_fixture(protocol, role, inputs[role]["fixture"])
-        # A labels file with the same shape and other labels would otherwise pass every check below.
-        if role == "evaluation" and protocol["fixtures"][role].get("labels_sha256") != _sha256(inputs[role]["labels"]):
-            raise ValueError("evaluation labels differ from the protocol hash")
-        labels, frozen_at = (None, None) if role == "development" else load_labels(
-            inputs[role]["labels"], fixtures[role], digests[role])
+        labels, frozen_at = None, None
+        if role == "evaluation":
+            with _snapshot(inputs[role]["labels"]) as (copy, labels_sha256):
+                # A labels file with the same shape and other labels would otherwise pass every check below.
+                if protocol["fixtures"][role].get("labels_sha256") != labels_sha256:
+                    raise ValueError("evaluation labels differ from the protocol hash")
+                labels, frozen_at = load_labels(copy, fixtures[role], digests[role])
         scores = json.loads(inputs[role]["scores"].read_text(encoding="utf-8"))
         items[role] = _items(protocol_sha256, role, fixtures[role], digests[role], scores, labels, frozen_at)
     if _days(fixtures["evaluation"])[0] <= _days(fixtures["development"])[-1]:
