@@ -31,7 +31,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import bisect
 import html
 import json
 import re
@@ -71,7 +70,8 @@ _SECTION_LINE = re.compile(
 # A topic entry: **Headline** — summary. The em dash is what separates a topic
 # from a bold sub-header like **AI News (4 slots)**. An en dash or a hyphen is
 # read the same way: a line the grammar missed would hide its prose from every
-# claim check and credit its link to the topic above it.
+# claim check and credit its link to the topic above it. An en dash needs a
+# space on one side, so a range such as **2024**–2025 is not a topic.
 # Producer tags the renderer may attach after the marker group: an evidence
 # substitution and a slot filled from the section's accountability log. They
 # are code-owned literals, so the grammar enumerates them rather than
@@ -79,10 +79,10 @@ _SECTION_LINE = re.compile(
 _PRODUCER_TAGS = r"(?:\[(?:verbatim|promoted from the accountability log)\]\s*)*"
 _TOPIC_LINE = re.compile(
     r"^\s*\*\*(?P<title>.+?)\*\*\s*(?:\*\([^)]*\)\*\s*)?"
-    + _PRODUCER_TAGS + r"[—–-]\s*(?P<prose>\S.*)$")
+    + _PRODUCER_TAGS + r"(?:—|(?<=\s)–|–(?=\s)|-)\s*(?P<prose>\S.*)$")
 _EXCLUDED_TOPIC_LINE = re.compile(
     r"^\s*[-*]\s+(?P<emphasis>\*{1,2})(?P<title>.+?)(?P=emphasis)"
-    r"\s*[—–-]\s*(?P<prose>\S.*)$")
+    r"\s*(?:—|(?<=\s)–|–(?=\s)|-)\s*(?P<prose>\S.*)$")
 # High-risk assertions, checkable without a second model: a figure or a
 # quotation that does not appear in the evidence for the item being cited.
 _FIGURE = re.compile(
@@ -133,15 +133,16 @@ _HTTP_URL = re.compile(r"\bhttps?://[^\s<>\"']+", re.IGNORECASE)
 _PROTOCOL_RELATIVE_URL = re.compile(r"(?<![:/])//[^\s<>\"']+")
 # A source directive, such as ``//nolint:errcheck`` or ``//go:build``, or a doc
 # comment marker (``///``, ``//!``) named in prose. Every character is
-# allowlisted: one ASCII label without a dot, then an optional alphabetic
-# argument, then the end of the word. Anything that could name a public host
-# (a dot, digits alone, a percent sign, a character reference, a backslash, a
-# path, or a non-ASCII label) falls outside it and stays a destination.
+# allowlisted: a word, one space, then one ASCII label without a dot and an
+# optional alphabetic argument, then the end of the word. Anything that could
+# name a public host (a dot, digits alone, a percent sign, a character
+# reference, a backslash, a path, or a non-ASCII label) stays a destination.
 _SOURCE_DIRECTIVE = re.compile(
-    r"//(?:[/!]|[A-Za-z][A-Za-z0-9_-]*(?::[A-Za-z][A-Za-z0-9_,-]*)?)"
+    r"(?<=[A-Za-z0-9])[,;]? [(`]?"
+    r"(?P<directive>//(?:[/!]|[A-Za-z][A-Za-z0-9_-]*(?::[A-Za-z][A-Za-z0-9_,-]*)?))"
     r"(?=[.,;:!?)`]*(?:\s|$))"
 )
-_OPEN_TAG = re.compile(r"<[A-Za-z/][^<>]*")
+_TAG_START = re.compile(r"<[A-Za-z/!?]")
 _WWW_URL = re.compile(r"(?<![\w@/.-])www\.[^\s<>\"']+", re.IGNORECASE)
 # These three cover every form the site renderer turns into a link: the
 # renderer only links http(s) URLs (build_site.py overrides markdown-it's
@@ -206,29 +207,17 @@ def url_spellings(text: str) -> list[tuple[int, int, str, str]]:
 def _source_directive_starts(text: str) -> set[int]:
     """Offsets of every ``//`` that names a source directive in plain prose.
 
-    The directive must open a word. It must not sit where Markdown, HTML, or CSS
-    expects a destination: inside an open tag, or after ``](``, ``url(``, a
-    ``]:`` reference label, or an attribute's ``=``.
+    The rule allowlists the context as well as the spelling, because a list of
+    link syntaxes to refuse is never complete. A directive must follow a word
+    and one space on the same line, optionally in backticks or after an open
+    parenthesis. No URL destination can start there: in Markdown it would follow
+    ``(``, ``:``, ``<``, or a line start. HTML and CSS also allow lists of
+    destinations, so text that contains any tag, written or escaped, gets no
+    exemption.
     """
-    tags = [match.span() for match in _OPEN_TAG.finditer(text)]
-    starts = set()
-    for match in _SOURCE_DIRECTIVE.finditer(text):
-        start = match.start()
-        if start and not (text[start - 1].isspace() or text[start - 1] in "(`"):
-            continue
-        tag = bisect.bisect_right(tags, (start, 0)) - 1
-        if tag >= 0 and start < tags[tag][1]:
-            continue
-        end = start
-        while end and (text[end - 1].isspace() or text[end - 1] in "\"'<`"):
-            end -= 1
-        before = text[max(0, end - 2):end]
-        if before.endswith(("=", "]:")) or (
-            before.endswith("(") and len(before) == 2 and not before[0].isspace()
-        ):
-            continue
-        starts.add(start)
-    return starts
+    if _TAG_START.search(text) or _TAG_START.search(html.unescape(text)):
+        return set()
+    return {match.start("directive") for match in _SOURCE_DIRECTIVE.finditer(text)}
 
 
 def output_urls(text: str) -> list[tuple[str, str]]:
@@ -1022,7 +1011,8 @@ def _normalize_figure(text: str) -> str:
     """Normalize separators, percentage spelling, and abbreviated year ranges.
 
     The decimal point is part of the value: without it ``1.5%`` and ``15%``
-    are one token. Commas group digits, and a period or comma that ends a
+    are one token. A period never groups digits, so ``1.500`` is not ``1,500``.
+    Commas group digits, and a period or comma that ends a
     number is sentence punctuation. The ends of a range stay separate.
     """
     value = re.sub(r"\s*percent$", "%", text.strip(), flags=re.IGNORECASE)

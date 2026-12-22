@@ -525,9 +525,11 @@ Feed text is untrusted evidence. The generation policy forbids following embedde
 Projection removes model-visible destinations. Rendering restores only code-owned destinations.
 The independent checker also validates Markdown, HTML, autolinks, protocol-relative links, bare `www.` links, and bare HTTP(S) text.
 Raw, HTML-decoded, and CommonMark-unescaped candidates receive separate checks.
-In plain prose, `//` followed by one ASCII word is a source directive, such as `//nolint` or `//go:build`, and not a destination.
-A dot, path, port, number, escape, or non-ASCII character after `//` keeps it a destination, as does link or attribute syntax before it.
-Redaction of model input has no such exception.
+In plain prose, `//` and one ASCII word is a source directive, such as `//nolint` or `//go:build`, and not a destination.
+It must follow another word and one space on the same line. Text that contains any tag gets no exception.
+A dot, path, port, number, escape, or non-ASCII character after `//` keeps it a destination.
+Redaction has no such exception, so model input, Jev evidence, and correction requests show a marker in place of a directive.
+A Jev repair that writes a directive is refused.
 The site disables Markdown link, image, and reference syntax; only code-owned citation autolinks become links.
 See the [threat model](evaluation-methodology.md#scope-and-threat-model) for remaining selection and prose attacks.
 

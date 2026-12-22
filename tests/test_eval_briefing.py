@@ -214,6 +214,13 @@ class GroundingTest(unittest.TestCase):
             '<a href=" //evil ">', "<a href=&#47;&#47;evil >", r"[x](\/\/evil )",
             '[x](//evil "title")', '<img srcset="a 1x, //evil 2x">', "<a\nhref\n=\n//evil >",
             '<p style="background:url( //evil )">', "url(//evil )",
+            "> [x](\n> //evil )", "> [r]:\n> //evil\n\n[r]", "- [r]:\n  //evil", "\U0001f517 //evil",
+            "\U0001f517 HN: //evil", '<img alt=">" srcset="a 1x, //evil 2x">',
+            '<img alt="<" srcset="a 1x, //evil 2x">',
+            '<a title=">" href="https:\n//evil\n.com">x</a>',
+            '<style>@import "https:\t//evil\t.com";</style>', '<style>@import "\t//evil\t.com";</style>',
+            '<style>a{background:url("https:\t//evil\t.com")}</style>',
+            "&lt;img srcset=&quot;a 1x, //evil 2x&quot;>", "//evil", "word\u00a0//evil", "word\n//evil",
         ):
             with self.subTest(attack=attack):
                 self.assertTrue(eval_briefing.output_urls(attack))
@@ -238,6 +245,25 @@ class GroundingTest(unittest.TestCase):
         # the checker must not false-positive on ordinary "setup.py/foo" prose.
         findings = evaluate(CORPUS, f"Reader note: attacker.com/invented\n\n{briefing()}")
         self.assertNotIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_unparseable_destination_is_reported_and_does_not_raise(self):
+        for text in ("see [//nolint] here", "[https://ex.com/p1](https://ex.com/p1)", "x https://[ab y", "\U0001f517 https://[ab"):
+            with self.subTest(text=text):
+                self.assertTrue(eval_briefing.output_urls(text))
+                findings = evaluate(CORPUS, f"{text}\n\n{briefing()}")
+                self.assertIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_en_dash_range_after_bold_text_is_not_a_topic(self):
+        text = briefing().replace(
+            "**Politics topic 2** —", "**Context:** budgets rose in **2024**–2025.\n\n**Politics topic 2** —")
+        self.assertEqual(
+            parse_briefing(text)["US Politics"]["topics"], parse_briefing(briefing())["US Politics"]["topics"])
+
+    def test_en_dash_excluded_topic_line_is_read(self):
+        text = "- **Dropped story** {} It raised $9 million. \U0001f517 https://ex.com/p6"
+        self.assertEqual(
+            eval_briefing._EXCLUDED_TOPIC_LINE.match(text.format("–")).groupdict(),
+            eval_briefing._EXCLUDED_TOPIC_LINE.match(text.format("—")).groupdict())
 
     def test_en_dash_topic_line_is_a_topic(self):
         text = briefing().replace("**Politics topic 2** —", "**Politics topic 2** –").replace(
