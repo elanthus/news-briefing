@@ -21,14 +21,19 @@ _HTML_ELEMENTS = (
     "q s samp script section small source span strike strong style sub summary sup svg "
     "table tbody td tfoot th thead time title tr tt u ul var video wbr"
 )
+_LOWER_NAMES = _HTML_ELEMENTS.replace(" ", "|")
+# Feeds write names in one case. A capitalized name is a type (``Vec<Time>``),
+# and so is a single uppercase letter attached to a word (``Box<B>``).
+_UPPER_NAMES = "|".join(name.upper() for name in _HTML_ELEMENTS.split() if len(name) > 1)
+_UPPER_LETTERS = "".join(name.upper() for name in _HTML_ELEMENTS.split() if len(name) == 1)
 _HTML_TAG = re.compile(
     r"<(?:"
-    rf"(?:{_HTML_ELEMENTS.replace(' ', '|')}|[a-z][a-z0-9]*-[\w.-]*)(?=[\s/>])[^<>]*"
-    r"|[a-z][\w:.-]*\s[^<>\"'=]*=\s*[\"'][^<>]*"
-    r"|/[a-z][^<>]*"
+    rf"(?:{_LOWER_NAMES}|{_UPPER_NAMES}|(?<!\w<)[{_UPPER_LETTERS}]|[A-Za-z][A-Za-z0-9]*-[\w.-]*)"
+    r"(?=[\s/>])[^<>]*"
+    r"|[A-Za-z][\w:.-]*\s[^<>\"'=]*=\s*[\"'][^<>]*"
+    r"|/[A-Za-z][^<>]*"
     r"|[!?][^<>]+"
-    r")>",
-    re.IGNORECASE,
+    r")>"
 )
 # Evidence that a whole fragment was escaped twice, not that prose names a tag.
 _ESCAPED_MARKUP = re.compile(r"</[a-z][^<>]*>|<(?:br|img)\b[^<>]*>", re.IGNORECASE)

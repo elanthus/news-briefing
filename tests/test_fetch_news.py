@@ -129,6 +129,7 @@ class StripHtmlTest(unittest.TestCase):
             "if a &lt; b and c &gt; d": "if a < b and c > d",
             "if a < b and c > d": "if a < b and c > d",
             "List<Object> in Java": "List<Object> in Java",
+            "Vec<Time> and Box<B>": "Vec<Time> and Box<B>",
             "<p>Use the &lt;b&gt;bold&lt;/b&gt; tag</p>": "Use the <b>bold</b> tag",
             "How the &lt;details&gt; element works": "How the <details> element works",
         }
@@ -142,6 +143,7 @@ class StripHtmlTest(unittest.TestCase):
             '<g-emoji class="g">z</g-emoji>': "z",
             '<path d="M0 0"/>w</svg>': "w",
             "<!-- note --><?php x ?>v": "v",
+            "<P>One <B>two</B><BR>": "One two",
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
