@@ -122,6 +122,60 @@ class StripHtmlTest(unittest.TestCase):
         """findtext() returns None for absent elements; that must not raise."""
         self.assertEqual(strip_html(None), "")
 
+    def test_keeps_code_like_angle_brackets(self):
+        cases = {
+            "Why Vec&lt;T&gt; and Result&lt;T, E&gt; matter": "Why Vec<T> and Result<T, E> matter",
+            "Why Vec<T> matters": "Why Vec<T> matters",
+            "if a &lt; b and c &gt; d": "if a < b and c > d",
+            "if a < b and c > d": "if a < b and c > d",
+            "List<Object> in Java": "List<Object> in Java",
+            "Vec<Time> and Box<B>": "Vec<Time> and Box<B>",
+            "The &lt;datasette-lite&gt; Web Component": "The <datasette-lite> Web Component",
+            "git clone <repo-name>": "git clone <repo-name>",
+            "<p>Use the &lt;b&gt;bold&lt;/b&gt; tag</p>": "Use the <b>bold</b> tag",
+            "How the &lt;details&gt; element works": "How the <details> element works",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(strip_html(source), expected)
+
+    def test_removes_every_markup_form(self):
+        cases = {
+            '<a href="https://ex.com">x</a><br/>y': "xy",
+            '<g-emoji class="g">z</g-emoji>': "z",
+            '<path d="M0 0"/>w</svg>': "w",
+            "<!-- note --><?php x ?>v": "v",
+            "<P>One <B>two</B><BR>": "One two",
+            '<img src="https://x/i.png" alt="p < 0.05">Results': "Results",
+            '<a href="https://x/a" title="Vec<T> explained">post</a>': "post",
+            '<img alt="a > b">c': "c",
+            "<ruby>x</ruby><math><mi>y</mi></math><o:p>z</o:p>": "xyz",
+            "<Div>w</Div> word<B>bold</B>": "w wordbold",
+            "<g-emoji>v</g-emoji>": "v",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(strip_html(source), expected)
+
+    def test_removes_markup_that_a_feed_escaped_twice(self):
+        self.assertEqual(strip_html("&lt;p&gt;A &amp;amp; B&lt;/p&gt;"), "A & B")
+        self.assertEqual(strip_html("one&lt;br /&gt;two"), "onetwo")
+        self.assertEqual(strip_html("one&lt;hr /&gt;two"), "onetwo")
+        self.assertEqual(strip_html("&lt;p&gt;Opening tag only"), "Opening tag only")
+
+    def test_removes_an_escaped_media_embed_beside_real_markup(self):
+        self.assertEqual(
+            strip_html('<p>Before</p>&lt;figure&gt;&lt;img src="https://x/i.png" alt="d"&gt;&lt;/figure&gt;'),
+            "Before",
+        )
+
+    def test_unclosed_tags_do_not_backtrack(self):
+        for hostile in ("<" * 200_000, "<p " * 100_000, "<x y=\"" + "=\"" * 100_000,
+                        "<a b='" * 50_000, "&lt;img " * 50_000, "</a" * 100_000):
+            started = time.perf_counter()
+            strip_html(hostile)
+            self.assertLess(time.perf_counter() - started, 5)
+
 
 class FeedSummaryFallbackTest(unittest.TestCase):
     def test_item_published_during_fetch_is_outside_fixed_snapshot(self):
@@ -525,6 +579,21 @@ class RelevanceTest(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertTrue(is_relevant_item(
                     {"source": "The Verge", "title": title, "summary": ""}))
+
+    def test_model_names_with_an_attached_version_are_relevant(self):
+        for source in ("The Verge", "Hacker News"):
+            for title in (
+                "GPT-4o mini now available in the API",
+                "GPT4o gets a voice mode",
+                "Llama4 tops the chart",
+                "Qwen3 released",
+                "Qwen3VL and Llama4Scout compared",
+                "Running gpt-oss-120b at home",
+                "GPT\u20114o pricing changes",
+            ):
+                with self.subTest(source=source, title=title):
+                    self.assertTrue(is_relevant_item(
+                        {"source": source, "title": title, "summary": ""}))
 
     def test_commerce_content_is_dropped_even_when_it_mentions_ai(self):
         """AI relevance terms must not override the commerce exclusion."""
