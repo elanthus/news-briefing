@@ -130,6 +130,8 @@ class StripHtmlTest(unittest.TestCase):
             "if a < b and c > d": "if a < b and c > d",
             "List<Object> in Java": "List<Object> in Java",
             "Vec<Time> and Box<B>": "Vec<Time> and Box<B>",
+            "The &lt;datasette-lite&gt; Web Component": "The <datasette-lite> Web Component",
+            "git clone <repo-name>": "git clone <repo-name>",
             "<p>Use the &lt;b&gt;bold&lt;/b&gt; tag</p>": "Use the <b>bold</b> tag",
             "How the &lt;details&gt; element works": "How the <details> element works",
         }
@@ -144,6 +146,12 @@ class StripHtmlTest(unittest.TestCase):
             '<path d="M0 0"/>w</svg>': "w",
             "<!-- note --><?php x ?>v": "v",
             "<P>One <B>two</B><BR>": "One two",
+            '<img src="https://x/i.png" alt="p < 0.05">Results': "Results",
+            '<a href="https://x/a" title="Vec<T> explained">post</a>': "post",
+            '<img alt="a > b">c': "c",
+            "<ruby>x</ruby><math><mi>y</mi></math><o:p>z</o:p>": "xyz",
+            "<Div>w</Div> word<B>bold</B>": "w wordbold",
+            "<g-emoji>v</g-emoji>": "v",
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
@@ -152,9 +160,17 @@ class StripHtmlTest(unittest.TestCase):
     def test_removes_markup_that_a_feed_escaped_twice(self):
         self.assertEqual(strip_html("&lt;p&gt;A &amp;amp; B&lt;/p&gt;"), "A & B")
         self.assertEqual(strip_html("one&lt;br /&gt;two"), "onetwo")
+        self.assertEqual(strip_html("&lt;p&gt;Opening tag only"), "Opening tag only")
+
+    def test_removes_an_escaped_media_embed_beside_real_markup(self):
+        self.assertEqual(
+            strip_html('<p>Before</p>&lt;figure&gt;&lt;img src="https://x/i.png" alt="d"&gt;&lt;/figure&gt;'),
+            "Before",
+        )
 
     def test_unclosed_tags_do_not_backtrack(self):
-        for hostile in ("<" * 200_000, "<p " * 100_000, "<x y=\"" + "=\"" * 100_000):
+        for hostile in ("<" * 200_000, "<p " * 100_000, "<x y=\"" + "=\"" * 100_000,
+                        "<a b='" * 50_000, "&lt;img " * 50_000, "</a" * 100_000):
             started = time.perf_counter()
             strip_html(hostile)
             self.assertLess(time.perf_counter() - started, 5)
@@ -570,6 +586,9 @@ class RelevanceTest(unittest.TestCase):
                 "GPT4o gets a voice mode",
                 "Llama4 tops the chart",
                 "Qwen3 released",
+                "Qwen3VL and Llama4Scout compared",
+                "Running gpt-oss-120b at home",
+                "GPT\u20114o pricing changes",
             ):
                 with self.subTest(source=source, title=title):
                     self.assertTrue(is_relevant_item(

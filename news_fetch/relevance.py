@@ -9,7 +9,7 @@ from news_fetch.model import Item
 # Model families whose version number is written as part of the word. Each
 # pattern consumes the attached suffix, so the closing word boundary of the
 # filters below also accepts names such as GPT-4o, Llama4, and Qwen3.
-_MODEL_NAMES = r"gpt-?\d\w*|llama\d*|qwen\d*"
+_MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 
 # The Verge, Ars Technica, and Wired feeds cover all of technology (and
 # sometimes shopping/entertainment), the GitHub Changelog covers the whole
