@@ -1282,6 +1282,35 @@ class BriefingOutputTests(unittest.TestCase):
             finding.check for finding in eval_briefing.evaluate(corpus, rendered, config)
         })
 
+    def test_excerpt_uses_each_evidence_text_once(self):
+        corpus = {"categories": {"news": [
+            {"title": "AI wins", "summary": "", "url": "https://ex.com/a"},
+            {"title": "Same text", "summary": "Same text", "url": "https://ex.com/b"},
+        ]}}
+        self.assertEqual(corpus_excerpts(corpus), {
+            "https://ex.com/a": "AI wins", "https://ex.com/b": "Same text"})
+
+        corpus, config, projected, output = fixture_contract()
+        first = config.sections[0]
+        entry = output["sections"][first.name]["topics"][0]
+        used = {ref for section in output["sections"].values()
+                for topic in section["topics"] for ref in topic["citation_refs"]}
+        extra = next(ref for ref, citation in projected.citations.items()
+                     if ref not in used and citation.category in first.corpus_categories)
+        entry["citation_refs"] = [entry["citation_refs"][0], extra]
+        entry["summary"] = "x" * 1_000
+        output["excluded_topics"] = {name: [] for name in output["excluded_topics"]}
+        fields = iter((("AI wins", ""), ("AI", "wins")))
+        by_url = {item["url"]: item for items in corpus["categories"].values() for item in items}
+        for ref in entry["citation_refs"]:
+            title, summary = next(fields)
+            by_url[projected.citations[ref].article_url].update(title=title, summary=summary)
+        repaired, _actions = repair_structural_output(
+            output, config, projected.citations,
+            evidence=eval_briefing.corpus_evidence(corpus), excerpts=corpus_excerpts(corpus),
+        )
+        self.assertEqual(repaired["sections"][first.name]["topics"][0]["summary"], "AI wins")
+
     def test_repair_renders_231_character_claim_from_58_character_evidence_verbatim(self):
         corpus, config, projected, output = fixture_contract()
         first = config.sections[0]

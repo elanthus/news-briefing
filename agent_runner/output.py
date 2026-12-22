@@ -497,7 +497,7 @@ def corpus_excerpts(corpus: dict[str, Any]) -> dict[str, str]:
     for items in corpus.get("categories", {}).values():
         for item in items:
             fields = [" ".join((item.get(key) or "").split()) for key in ("title", "summary")]
-            excerpt = EXCERPT_SEPARATOR.join(field for field in fields if field)
+            excerpt = EXCERPT_SEPARATOR.join(dict.fromkeys(field for field in fields if field))
             for key in ("url", "discussion"):
                 url = (item.get(key) or "").strip()
                 if url and excerpt:
@@ -699,13 +699,14 @@ def repair_structural_output(
                 if any(not isinstance(ref, str) or ref not in citations
                        for ref in refs):
                     continue  # evidence-boundary violation: preserve for review
-                cited = [
-                    corpus_schema.canonicalize_url(citation.url)
-                    for citation in _complete_item_citations(refs, citations)
-                ]
-                support = " ".join(dict.fromkeys(
-                    evidence[url] for url in cited if evidence.get(url)
-                )).strip()
+                # The first URL for each distinct evidence text. The excerpt uses
+                # the same URLs, so it cannot repeat text the ratio counted once.
+                cited: dict[str, str] = {}
+                for citation in _complete_item_citations(refs, citations):
+                    url = corpus_schema.canonicalize_url(citation.url)
+                    if evidence.get(url):
+                        cited.setdefault(evidence[url], url)
+                support = " ".join(cited).strip()
                 if not support:
                     continue
                 if len(summary) <= eval_briefing.CLAIM_EVIDENCE_RATIO * len(support):
@@ -715,7 +716,7 @@ def repair_structural_output(
                 published = excerpts if excerpts is not None else evidence
                 excerpt = EXCERPT_SEPARATOR.join(dict.fromkeys(
                     " ".join(published[url].split())
-                    for url in cited if published.get(url)
+                    for url in cited.values() if published.get(url)
                 ))
                 if not excerpt:
                     continue

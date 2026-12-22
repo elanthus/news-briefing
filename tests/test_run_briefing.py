@@ -6,12 +6,12 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import corpus_schema
 import eval_briefing
 import run_briefing as briefing_cli
-from agent_runner import stages
+from agent_runner import runner, stages
 from agent_runner.budget import GenerationBudget
 from agent_runner.checkpoint import RunStore
 from agent_runner.hashing import sha256_bytes, sha256_file
@@ -1027,8 +1027,43 @@ class RunnerTests(unittest.TestCase):
             "replace_summary_with_excerpt",
         )
         self.assertIn("[verbatim]", final)
+        # The published excerpt separates the title from the summary.
+        cited_url = projected.citations[entry["citation_refs"][0]].article_url
+        item = next(
+            item for items in corpus["categories"].values() for item in items
+            if item["url"] == cited_url
+        )
+        summary = " ".join(item["summary"].split())
+        self.assertIn(f"[verbatim] — {item['title']} · {summary}", final)
         # No provider correction call was spent on the WARN.
         self.assertEqual(len(provider.requests), 2)
+
+    def test_final_repair_also_publishes_a_separated_excerpt(self):
+        """The repair after the last correction uses the published excerpt text."""
+        corpus, config, projected, output = fixture_contract()
+        first = config.sections[0]
+        entry = output["sections"][first.name]["topics"][0]
+        entry["summary"] = "x" * 1_400
+        cited_url = projected.citations[entry["citation_refs"][0]].article_url
+        for items in corpus["categories"].values():
+            for item in items:
+                if item["url"] == cited_url:
+                    item.update(title="A headline", summary="A summary.")
+        recorded = []
+
+        def record(_store, _kind, repaired, _actions, _validate):
+            recorded.append(repaired)
+            return {"kind": "deterministic_repair", "briefing_artifact": "x"}
+
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "agent_runner.runner._record_code_attempt", side_effect=record
+        ), patch("agent_runner.runner._finalize_candidate"):
+            runner._finalize_after_deterministic_repair(
+                Mock(), {"kind": "correction"}, output, corpus=corpus, config=config,
+                citations=projected.citations, settings=self.settings(Path(directory) / "briefing.md"),
+            )
+        self.assertEqual(
+            recorded[0]["sections"][first.name]["topics"][0]["summary"], "A headline · A summary.")
 
     def test_repair_runs_once_per_candidate_and_again_after_a_correction(self):
         """A repair that leaves its blocking finding goes to a correction.
