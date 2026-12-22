@@ -6,6 +6,11 @@ import re
 
 from news_fetch.model import Item
 
+# Model families whose version number is written as part of the word. Each
+# pattern consumes the attached suffix, so the closing word boundary of the
+# filters below also accepts names such as GPT-4o, Llama4, and Qwen3.
+_MODEL_NAMES = r"gpt-?\d\w*|llama\d*|qwen\d*"
+
 # The Verge, Ars Technica, and Wired feeds cover all of technology (and
 # sometimes shopping/entertainment), the GitHub Changelog covers the whole
 # product, Simon Willison's Weblog covers more than developer tooling, and
@@ -15,8 +20,9 @@ from news_fetch.model import Item
 # pretending that a keyword filter can rank importance.
 AI_RELEVANCE = re.compile(
     r"\b(?:ai|artificial intelligence|machine learning|deep learning|llm|"
-    r"language model|neural|openai|anthropic|claude|chatgpt|gpt-?\d|gemini|"
-    r"deepmind|mistral|xai|grok|llama|copilot|codex|cursor|agentic|ai agent|"
+    r"language model|neural|openai|anthropic|claude|chatgpt|gemini|"
+    r"deepmind|mistral|xai|grok|copilot|codex|cursor|agentic|ai agent|"
+    + _MODEL_NAMES + r"|"
     r"model training|model inference|prompt injection|"
     # Infrastructure and autonomy are AI topics even when a feed item does not
     # contain the literal term "AI".
@@ -43,8 +49,8 @@ DEV_TOOL_RELEVANCE = re.compile(
 )
 HN_RELEVANCE = re.compile(
     r"\b(?:ai|artificial intelligence|llm|model|openai|anthropic|claude|"
-    r"chatgpt|gpt-?\d|gemini|copilot|codex|cursor|agent|mcp|prompt|code|"
-    r"coding|programmer|software|developer)\b",
+    r"chatgpt|gemini|copilot|codex|cursor|agent|mcp|prompt|code|"
+    r"coding|programmer|software|developer|" + _MODEL_NAMES + r")\b",
     re.IGNORECASE,
 )
 SOURCE_RELEVANCE_FILTERS = {
