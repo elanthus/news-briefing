@@ -160,6 +160,7 @@ class StripHtmlTest(unittest.TestCase):
     def test_removes_markup_that_a_feed_escaped_twice(self):
         self.assertEqual(strip_html("&lt;p&gt;A &amp;amp; B&lt;/p&gt;"), "A & B")
         self.assertEqual(strip_html("one&lt;br /&gt;two"), "onetwo")
+        self.assertEqual(strip_html("one&lt;hr /&gt;two"), "onetwo")
         self.assertEqual(strip_html("&lt;p&gt;Opening tag only"), "Opening tag only")
 
     def test_removes_an_escaped_media_embed_beside_real_markup(self):

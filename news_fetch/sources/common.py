@@ -36,7 +36,7 @@ _CLOSING_NAME = re.compile(r"</([A-Za-z][^\s<>]*)")
 _QUOTED_ATTRIBUTE = re.compile(r"\s[^<>\"'=]*=\s*[\"']")
 # Evidence that a whole fragment was escaped twice, not that prose names a tag.
 _ESCAPED_FRAGMENT = re.compile(
-    r"</[a-z][^<>]*>|<(?:br|img)\b[^<>]*>"
+    r"</[a-z][^<>]*>|<(?:br|hr|img|wbr)\b[^<>]*>"
     r"|\A\s*<(?:p|div|ul|ol|li|h[1-6]|table|blockquote|figure)\b[^<>]*>",
     re.IGNORECASE,
 )
