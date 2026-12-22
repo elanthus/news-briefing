@@ -167,11 +167,17 @@ def canonicalize_url(url: str | None) -> str:
     deduplication and `eval_briefing.py` uses it for citation identity. Keeping
     one implementation ensures cosmetic differences such as a trailing slash
     cannot be treated as a new article by one component but not the other.
+
+    Text that ``urlsplit`` refuses, such as ``https://[label``, is returned
+    unchanged. Corpus validation refuses such a URL, so it can match no item.
     """
     url = (url or "").strip()
     if not url:
         return ""
-    parts = urllib.parse.urlsplit(url)
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        return url
     if parts.scheme.lower() not in {"http", "https"} or not parts.netloc:
         return url
     query = sorted(
@@ -198,7 +204,10 @@ def url_route(url: str | None) -> tuple[str, frozenset[tuple[str, str]]]:
     share a location and are different articles. Callers must compare the
     parameters too.
     """
-    parts = urllib.parse.urlsplit(canonicalize_url(url))
+    try:
+        parts = urllib.parse.urlsplit(canonicalize_url(url))
+    except ValueError:
+        return "", frozenset()
     if not parts.netloc:
         return "", frozenset()
     location = f"{parts.scheme}://{parts.netloc}{parts.path}"

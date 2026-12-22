@@ -191,6 +191,40 @@ class GroundingTest(unittest.TestCase):
                 findings = evaluate(CORPUS, f"{variant}\n\n{briefing()}")
                 self.assertNotIn("ungrounded_link", checks(findings, ERROR))
 
+    def test_source_directives_in_prose_are_not_destinations(self):
+        for prose in (
+            "Linters now honor //nolint comments.",
+            "Suppress it with `//nolint:errcheck,gosec`.",
+            "The tag (//go:build) moves.",
+            "Doc comments use /// or //! markers.",
+        ):
+            with self.subTest(prose=prose):
+                self.assertEqual(eval_briefing.output_urls(prose), [])
+                findings = evaluate(CORPUS, f"{prose}\n\n{briefing()}")
+                self.assertNotIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_directive_exemption_does_not_admit_a_destination(self):
+        for attack in (
+            "see //evil.com", "see //evil.com.", "see //evil/path", "see //evil?q", "see //evil#x",
+            "see //2130706433", "see //evil:8080", "see //user@evil", "see ///evil.com",
+            "see //evil%2ecom", "see //evil\u3002com", "see //evil&#46;com", "see //evil&period;com",
+            r"see //evil\.com", "see //\u0435vil", "see //[::1]",
+            "[x](//evil)", "[x]( //evil )", "[x](<//evil>)", "[x](\n//evil )", "[r]: //evil",
+            "[r]:\n//evil", "<//evil>", "<a href=//evil>", "<a href= //evil >", '<a href="//evil">',
+            '<a href=" //evil ">', "<a href=&#47;&#47;evil >", r"[x](\/\/evil )",
+            '[x](//evil "title")', '<img srcset="a 1x, //evil 2x">', "<a\nhref\n=\n//evil >",
+            '<p style="background:url( //evil )">', "url(//evil )",
+            "> [x](\n> //evil )", "> [r]:\n> //evil\n\n[r]", "- [r]:\n  //evil", "\U0001f517 //evil",
+            "\U0001f517 HN: //evil", '<img alt=">" srcset="a 1x, //evil 2x">',
+            '<img alt="<" srcset="a 1x, //evil 2x">',
+            '<a title=">" href="https:\n//evil\n.com">x</a>',
+            '<style>@import "https:\t//evil\t.com";</style>', '<style>@import "\t//evil\t.com";</style>',
+            '<style>a{background:url("https:\t//evil\t.com")}</style>',
+            "&lt;img srcset=&quot;a 1x, //evil 2x&quot;>", "//evil", "word\u00a0//evil", "word\n//evil",
+        ):
+            with self.subTest(attack=attack):
+                self.assertTrue(eval_briefing.output_urls(attack))
+
     def test_allows_grounded_protocol_relative_and_bare_www_destinations(self):
         corpus = json.loads(json.dumps(CORPUS))
         corpus["categories"]["us_news"].append({
@@ -211,6 +245,30 @@ class GroundingTest(unittest.TestCase):
         # the checker must not false-positive on ordinary "setup.py/foo" prose.
         findings = evaluate(CORPUS, f"Reader note: attacker.com/invented\n\n{briefing()}")
         self.assertNotIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_unparseable_destination_is_reported_and_does_not_raise(self):
+        for text in ("see [//nolint] here", "[https://ex.com/p1](https://ex.com/p1)", "x https://[ab y", "\U0001f517 https://[ab"):
+            with self.subTest(text=text):
+                self.assertTrue(eval_briefing.output_urls(text))
+                findings = evaluate(CORPUS, f"{text}\n\n{briefing()}")
+                self.assertIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_en_dash_range_after_bold_text_is_not_a_topic(self):
+        text = briefing().replace(
+            "**Politics topic 2** —", "**Context:** budgets rose in **2024**–2025.\n\n**Politics topic 2** —")
+        self.assertEqual(
+            parse_briefing(text)["US Politics"]["topics"], parse_briefing(briefing())["US Politics"]["topics"])
+
+    def test_en_dash_excluded_topic_line_is_read(self):
+        text = "- **Dropped story** {} It raised $9 million. \U0001f517 https://ex.com/p6"
+        self.assertEqual(
+            eval_briefing._EXCLUDED_TOPIC_LINE.match(text.format("–")).groupdict(),
+            eval_briefing._EXCLUDED_TOPIC_LINE.match(text.format("—")).groupdict())
+
+    def test_en_dash_topic_line_is_a_topic(self):
+        text = briefing().replace("**Politics topic 2** —", "**Politics topic 2** –").replace(
+            "**Politics topic 6** —", "**Politics topic 6** –")
+        self.assertEqual(parse_briefing(text), parse_briefing(briefing()))
 
     def test_flags_included_topic_without_a_link(self):
         text = briefing().replace("🔗 https://ex.com/p1", "")
@@ -968,6 +1026,32 @@ class ClaimGroundingTest(unittest.TestCase):
         )
 
         self.assertNotIn("unsupported_figure", checks(evaluate(corpus, text), WARN))
+
+    def test_decimal_point_is_part_of_a_figure(self):
+        for claimed, evidence in (
+            ("15%", "1.5%"), ("1.5%", "15%"), ("$25 billion", "$2.5 billion"),
+            ("10.5-15%", "10.515%"), ("version 3.1", "version 3.10"),
+        ):
+            with self.subTest(claimed=claimed, evidence=evidence):
+                corpus = json.loads(json.dumps(CORPUS))
+                corpus["categories"]["us_politics"][0]["summary"] = f"Reported a change of {evidence}."
+                text = briefing().replace(
+                    "**Politics topic 1** — summary text here.",
+                    f"**Politics topic 1** — Reported a change of {claimed}.")
+                self.assertIn("unsupported_figure", checks(evaluate(corpus, text), WARN))
+
+    def test_figure_separators_and_sentence_punctuation_do_not_change_a_value(self):
+        for claimed, evidence in (
+            ("1500", "1,500"), ("1.5%", "1.5 percent"), ("2.5", "2.5, then more"),
+            ("2024-2025", "2024-25"), ("from 1.5 to 2.5 units", "1.5–2.5"),
+        ):
+            with self.subTest(claimed=claimed, evidence=evidence):
+                corpus = json.loads(json.dumps(CORPUS))
+                corpus["categories"]["us_politics"][0]["summary"] = f"Reported a change of {evidence}."
+                text = briefing().replace(
+                    "**Politics topic 1** — summary text here.",
+                    f"**Politics topic 1** — Reported a change of {claimed}.")
+                self.assertNotIn("unsupported_figure", checks(evaluate(corpus, text), WARN))
 
     def test_figure_in_inline_citation_url_is_not_claim_prose(self):
         corpus = json.loads(json.dumps(CORPUS))
