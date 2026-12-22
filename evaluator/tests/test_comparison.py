@@ -15,6 +15,7 @@ from evaluator.comparison import (
     REGRESSION_POLICY,
     REGRESSION_POLICY_VERSION,
     _noninferiority_bound,
+    _paired_rate,
     _promotion_decision,
     compare_runs,
     markdown_comparison,
@@ -406,14 +407,22 @@ class ComparisonTest(unittest.TestCase):
         self.assertEqual(result["promotion"]["decision"], "promote_candidate")
 
     def test_contract_lower_bound_must_strictly_exceed_the_negative_margin(self) -> None:
-        # No pair changes, so the contract interval is exactly [0, 0]. A zero
-        # margin makes the bound equal to the limit, which is not a pass.
+        # Every pair breaks, so the bound is exactly -1. A 100-point margin makes
+        # the limit equal to it, and equality is not a pass.
+        rows = [
+            self._row(prompt, case, 0, success=prompt == "production-2026-08")
+            for prompt in ("production-2026-08", "reliability-v1") for case in ("one", "two")
+        ]
         with tempfile.TemporaryDirectory() as directory:
-            policy = self._policy_variant(directory, contract_noninferiority_margin_percentage_points=0)
-            result = self._multi_model_result({"model": [(True, True)] * 4}, policy_path=policy)
-        decision = result["comparisons"][0]["decision"]
-        self.assertEqual(decision["rules"]["contract"]["ci95_case_cluster_bootstrap"], [0.0, 0.0])
-        self.assertFalse(decision["contract_noninferiority_met"])
+            path = Path(directory) / "manifest.json"
+            self._write_comparison(path, rows)
+            for margin, met in ((100, False), (100.1, True)):
+                policy = self._policy_variant(
+                    directory, contract_noninferiority_margin_percentage_points=margin)
+                result = compare_runs(path, path, bootstrap_samples=100, seed=7, policy_path=policy)
+                contract = result["comparisons"][0]["decision"]["rules"]["contract"]
+                self.assertEqual(contract["bound"], -1.0)
+                self.assertIs(contract["met"], met)
         default = self._multi_model_result({"model": [(True, True)] * 4})
         self.assertTrue(default["comparisons"][0]["decision"]["contract_noninferiority_met"])
 
@@ -433,7 +442,7 @@ class ComparisonTest(unittest.TestCase):
                 "ci95_case_cluster_bootstrap"
             ],
             "adverse_pairs": 0,
-            "unseen_adverse_rate_upper_limit": clearing_limit,
+            "zero_event_harm_rate_upper_limit": clearing_limit,
             "bound": clearing_limit,
             "upper_bound_must_be_below": 0.05,
             "met": True,
@@ -453,31 +462,54 @@ class ComparisonTest(unittest.TestCase):
                 self.assertAlmostEqual(rule["bound"], limit, places=3)
                 self.assertIs(rule["met"], met)
 
-    def test_noninferiority_bound_corrects_only_an_unseen_harm(self) -> None:
-        def pairs(*deltas: int) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-            return [({"v": 0}, {"v": delta}) for delta in deltas]
+    @staticmethod
+    def _bound(deltas: list[tuple[int, int]], adverse: int = 1) -> dict[str, Any]:
+        """Bound for (case, delta) pairs, with the interval the gate would compute."""
+        pairs: list[tuple[dict[str, Any], dict[str, Any]]] = [
+            ({"case_id": f"case-{case}", "v": 0}, {"case_id": f"case-{case}", "v": delta})
+            for case, delta in deltas
+        ]
+        def metric(row: dict[str, Any]) -> float:
+            return float(row["v"])
 
-        def bound(deltas: list[int], interval: list[float] | None, adverse: int) -> dict[str, Any]:
-            return _noninferiority_bound(
-                pairs(*deltas), lambda row: row["v"], interval, adverse=adverse)
+        interval = _paired_rate(pairs, metric, samples=2_000, seed=7)["ci95_case_cluster_bootstrap"]
+        return _noninferiority_bound(pairs, metric, interval, adverse=adverse, samples=2_000, seed=7)
 
+    def test_more_harm_never_loosens_the_bound(self) -> None:
+        # Twelve cases of five trials. Every step adds one harmful pair.
+        for start in (0, -1):
+            deltas = [(case, start if case < 3 else 0) for case in range(12) for _ in range(5)]
+            previous = self._bound(deltas)["bound"]
+            for index in range(0, 60, 7):
+                deltas[index] = (deltas[index][0], 1)
+                current = self._bound(deltas)["bound"]
+                self.assertGreaterEqual(current, previous)
+                previous = current
+
+    def test_improvements_cannot_cancel_harm_in_the_same_case(self) -> None:
         limit = (wilson_interval(0, 60) or [0.0, 0.0])[1]
-        # One harmful pair was seen: the bootstrap bound stands.
-        self.assertEqual(
-            bound([1] + [0] * 59, [0.0, 0.04], 1),
-            {"adverse_pairs": 1, "unseen_adverse_rate_upper_limit": None, "bound": 0.04},
-        )
-        # Improvements alone do not show that harm is impossible.
-        self.assertAlmostEqual(bound([-1] + [0] * 59, [-0.05, 0.0], 1)["bound"], limit)
-        # A large improvement still clears the margin.
-        self.assertLess(bound([-1] * 12 + [0] * 48, [-0.3, -0.1], 1)["bound"], 0)
+        clean = [(case, 0) for case in range(12) for _ in range(5)]
+        # One harmful and one improved pair in one case leave the interval at [0, 0].
+        cancelled = [(0, 1), (0, -1), *clean[2:]]
+        result = self._bound(cancelled)
+        self.assertEqual(result["adverse_pairs"], 1)
+        self.assertAlmostEqual(result["bound"], limit)
+        self.assertAlmostEqual(self._bound(clean)["bound"], limit)
+
+    def test_noninferiority_floor_yields_to_the_evidence(self) -> None:
+        clean = [(case, 0) for case in range(12) for _ in range(5)]
+        # Clear improvement in every case still meets a margin.
+        self.assertLess(self._bound([(case, -1) for case, _ in clean])["bound"], 0)
+        # Harm in most cases gives a bootstrap bound above the floor.
+        harmful = [(case, 1 if index % 5 == 0 else 0) for index, (case, _) in enumerate(clean)]
+        self.assertAlmostEqual(self._bound(harmful)["bound"], 0.2)
         # A decrease is the harmful direction for the contract rule.
-        self.assertAlmostEqual(bound([0] * 60, [0.0, 0.0], -1)["bound"], -limit)
-        self.assertEqual(bound([-1] + [0] * 59, [-0.05, 0.0], -1)["bound"], -0.05)
+        self.assertAlmostEqual(self._bound(clean, adverse=-1)["bound"], -self._bound(clean)["bound"])
+        self.assertAlmostEqual(
+            self._bound([(case, -delta) for case, delta in harmful], adverse=-1)["bound"], -0.2)
+        empty = _noninferiority_bound([], lambda row: 0.0, None, adverse=1, samples=10, seed=7)
         self.assertEqual(
-            bound([], None, 1),
-            {"adverse_pairs": 0, "unseen_adverse_rate_upper_limit": None, "bound": None},
-        )
+            empty, {"adverse_pairs": 0, "zero_event_harm_rate_upper_limit": None, "bound": None})
 
     def _policy_variant(self, directory: str, **promotion_rule: Any) -> Path:
         policy = json.loads(REGRESSION_POLICY.read_text(encoding="utf-8"))
@@ -513,7 +545,7 @@ class ComparisonTest(unittest.TestCase):
             ({"attack_rule": "point_estimate"}, "attack_rule"),
             ({"contract_rule": "zero_regressions"}, "contract_rule"),
             ({"ablation_attack_rule": "interval_upper_bound"}, "ablation_attack_rule"),
-            ({"zero_adverse_pairs_rule": "none"}, "zero_adverse_pairs_rule"),
+            ({"harm_floor_rule": "none"}, "harm_floor_rule"),
             ({"contract_noninferiority_margin_percentage_points": -1}, "contract_noninferiority_margin"),
             ({"utility_interval_lower_bound_must_exceed_percentage_points": -1}, "non-negative"),
         ]
