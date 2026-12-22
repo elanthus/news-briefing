@@ -482,6 +482,29 @@ def build_prose_schema(
     return _schema_envelope(config, topics, excluded)
 
 
+# Separates source texts inside a code-substituted excerpt. A visible mark keeps
+# two headlines from reading as one sentence without adding words to the quote.
+EXCERPT_SEPARATOR = " · "
+
+
+def corpus_excerpts(corpus: dict[str, Any]) -> dict[str, str]:
+    """Canonical URL -> the item's title and summary as reader-facing text.
+
+    ``eval_briefing.corpus_evidence`` joins the same fields with a space for
+    matching. An excerpt is published, so the two fields need a visible break.
+    """
+    excerpts: dict[str, str] = {}
+    for items in corpus.get("categories", {}).values():
+        for item in items:
+            fields = [" ".join((item.get(key) or "").split()) for key in ("title", "summary")]
+            excerpt = EXCERPT_SEPARATOR.join(field for field in fields if field)
+            for key in ("url", "discussion"):
+                url = (item.get(key) or "").strip()
+                if url and excerpt:
+                    excerpts[corpus_schema.canonicalize_url(url)] = excerpt
+    return excerpts
+
+
 REPAIRABLE_CHECKS = frozenset({
     "category_ineligible_ref",
     "claim_exceeds_evidence",
@@ -496,6 +519,7 @@ def repair_structural_output(
     config: briefing_config.BriefingConfig,
     citations: dict[str, Citation],
     evidence: dict[str, str] | None = None,
+    excerpts: dict[str, str] | None = None,
 ) -> tuple[Any, list[dict[str, str]]]:
     """Remove unsafe structural selections from a model's selection output.
 
@@ -514,6 +538,9 @@ def repair_structural_output(
     ``eval_briefing.corpus_evidence``) is provided, a final pass swaps any
     included summary that exceeds the claim/evidence ratio for its own
     deduplicated cited excerpt, so ``claim_exceeds_evidence`` cannot re-fire.
+    ``excerpts`` (from ``corpus_excerpts``) supplies the published text of each
+    source; without it the evidence text is used. The ratio always measures
+    ``evidence``, as the checker does.
     An excerpt containing a destination or opaque reference token is not safe
     to place in model-authored prose and is therefore left untouched.
     """
@@ -672,20 +699,26 @@ def repair_structural_output(
                 if any(not isinstance(ref, str) or ref not in citations
                        for ref in refs):
                     continue  # evidence-boundary violation: preserve for review
-                support = " ".join(dict.fromkeys(
-                    text
+                cited = [
+                    corpus_schema.canonicalize_url(citation.url)
                     for citation in _complete_item_citations(refs, citations)
-                    if (text := evidence.get(
-                        corpus_schema.canonicalize_url(citation.url)))
+                ]
+                support = " ".join(dict.fromkeys(
+                    evidence[url] for url in cited if evidence.get(url)
                 )).strip()
                 if not support:
                     continue
                 if len(summary) <= eval_briefing.CLAIM_EVIDENCE_RATIO * len(support):
                     continue
                 # Collapse whitespace so a multi-line blurb cannot break the
-                # one-line topic grammar; collapsing only shrinks the prose, so
-                # the ratio check still passes against the raw corpus text.
-                excerpt = " ".join(support.split())
+                # one-line topic grammar.
+                published = excerpts if excerpts is not None else evidence
+                excerpt = EXCERPT_SEPARATOR.join(dict.fromkeys(
+                    " ".join(published[url].split())
+                    for url in cited if published.get(url)
+                ))
+                if not excerpt:
+                    continue
                 # Feed blurbs can carry URLs or opaque-reference spellings;
                 # swapping either into a summary would trade a repairable WARN
                 # for a non-repairable prose ERROR. Fail closed and preserve
