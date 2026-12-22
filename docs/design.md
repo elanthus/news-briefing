@@ -419,6 +419,7 @@ Code checks allocation. Models decide significance and semantic support.
 Quotation and evidence-length checks produce warnings.
 Safe evidence substitution can repair an oversized summary. An unresolved quotation warning can require review.
 
+A figure keeps its decimal point, so `1.5%` does not support `15%`.
 Figure checks remain nonblocking because excerpts do not contain the complete article.
 If a missing figure occurs in another item, the checker requires three shared title terms and 60% shorter-title overlap.
 It then emits `figure_supported_elsewhere`; otherwise it emits `unsupported_figure`.
@@ -524,6 +525,9 @@ Feed text is untrusted evidence. The generation policy forbids following embedde
 Projection removes model-visible destinations. Rendering restores only code-owned destinations.
 The independent checker also validates Markdown, HTML, autolinks, protocol-relative links, bare `www.` links, and bare HTTP(S) text.
 Raw, HTML-decoded, and CommonMark-unescaped candidates receive separate checks.
+In plain prose, `//` followed by one ASCII word is a source directive, such as `//nolint` or `//go:build`, and not a destination.
+A dot, path, port, number, escape, or non-ASCII character after `//` keeps it a destination, as does link or attribute syntax before it.
+Redaction of model input has no such exception.
 The site disables Markdown link, image, and reference syntax; only code-owned citation autolinks become links.
 See the [threat model](evaluation-methodology.md#scope-and-threat-model) for remaining selection and prose attacks.
 

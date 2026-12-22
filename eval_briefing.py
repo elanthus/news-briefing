@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import bisect
 import html
 import json
 import re
@@ -68,7 +69,9 @@ CORPUS_HEALTH = "Corpus health"
 _SECTION_LINE = re.compile(
     r"^\s*(?:#{2,4}\s*(?P<heading>.+?)\s*$|\*\*(?P<bold>[^*]+?)\*\*\s*$)")
 # A topic entry: **Headline** — summary. The em dash is what separates a topic
-# from a bold sub-header like **AI News (4 slots)**.
+# from a bold sub-header like **AI News (4 slots)**. An en dash or a hyphen is
+# read the same way: a line the grammar missed would hide its prose from every
+# claim check and credit its link to the topic above it.
 # Producer tags the renderer may attach after the marker group: an evidence
 # substitution and a slot filled from the section's accountability log. They
 # are code-owned literals, so the grammar enumerates them rather than
@@ -76,10 +79,10 @@ _SECTION_LINE = re.compile(
 _PRODUCER_TAGS = r"(?:\[(?:verbatim|promoted from the accountability log)\]\s*)*"
 _TOPIC_LINE = re.compile(
     r"^\s*\*\*(?P<title>.+?)\*\*\s*(?:\*\([^)]*\)\*\s*)?"
-    + _PRODUCER_TAGS + r"[—-]\s*(?P<prose>\S.*)$")
+    + _PRODUCER_TAGS + r"[—–-]\s*(?P<prose>\S.*)$")
 _EXCLUDED_TOPIC_LINE = re.compile(
     r"^\s*[-*]\s+(?P<emphasis>\*{1,2})(?P<title>.+?)(?P=emphasis)"
-    r"\s*[—-]\s*(?P<prose>\S.*)$")
+    r"\s*[—–-]\s*(?P<prose>\S.*)$")
 # High-risk assertions, checkable without a second model: a figure or a
 # quotation that does not appear in the evidence for the item being cited.
 _FIGURE = re.compile(
@@ -128,6 +131,17 @@ _LINK = re.compile(r"🔗\s*(?:HN:\s*)?(?P<url>\S+)")
 # entity-encoded schemes without reinterpreting URLs already found in raw text.
 _HTTP_URL = re.compile(r"\bhttps?://[^\s<>\"']+", re.IGNORECASE)
 _PROTOCOL_RELATIVE_URL = re.compile(r"(?<![:/])//[^\s<>\"']+")
+# A source directive, such as ``//nolint:errcheck`` or ``//go:build``, or a doc
+# comment marker (``///``, ``//!``) named in prose. Every character is
+# allowlisted: one ASCII label without a dot, then an optional alphabetic
+# argument, then the end of the word. Anything that could name a public host
+# (a dot, digits alone, a percent sign, a character reference, a backslash, a
+# path, or a non-ASCII label) falls outside it and stays a destination.
+_SOURCE_DIRECTIVE = re.compile(
+    r"//(?:[/!]|[A-Za-z][A-Za-z0-9_-]*(?::[A-Za-z][A-Za-z0-9_,-]*)?)"
+    r"(?=[.,;:!?)`]*(?:\s|$))"
+)
+_OPEN_TAG = re.compile(r"<[A-Za-z/][^<>]*")
 _WWW_URL = re.compile(r"(?<![\w@/.-])www\.[^\s<>\"']+", re.IGNORECASE)
 # These three cover every form the site renderer turns into a link: the
 # renderer only links http(s) URLs (build_site.py overrides markdown-it's
@@ -189,6 +203,34 @@ def url_spellings(text: str) -> list[tuple[int, int, str, str]]:
     return candidates
 
 
+def _source_directive_starts(text: str) -> set[int]:
+    """Offsets of every ``//`` that names a source directive in plain prose.
+
+    The directive must open a word. It must not sit where Markdown, HTML, or CSS
+    expects a destination: inside an open tag, or after ``](``, ``url(``, a
+    ``]:`` reference label, or an attribute's ``=``.
+    """
+    tags = [match.span() for match in _OPEN_TAG.finditer(text)]
+    starts = set()
+    for match in _SOURCE_DIRECTIVE.finditer(text):
+        start = match.start()
+        if start and not (text[start - 1].isspace() or text[start - 1] in "(`"):
+            continue
+        tag = bisect.bisect_right(tags, (start, 0)) - 1
+        if tag >= 0 and start < tags[tag][1]:
+            continue
+        end = start
+        while end and (text[end - 1].isspace() or text[end - 1] in "\"'<`"):
+            end -= 1
+        before = text[max(0, end - 2):end]
+        if before.endswith(("=", "]:")) or (
+            before.endswith("(") and len(before) == 2 and not before[0].isspace()
+        ):
+            continue
+        starts.add(start)
+    return starts
+
+
 def output_urls(text: str) -> list[tuple[str, str]]:
     """Return every distinct clickable web destination in model output.
 
@@ -199,10 +241,17 @@ def output_urls(text: str) -> list[tuple[str, str]]:
     The masked text is also scanned with CommonMark backslash escapes removed,
     alone and combined with entity decoding in either order, because a
     Markdown renderer resolves both inside link destinations.
+
+    A source directive such as ``//nolint`` is not a destination here.
+    ``url_spellings`` still reports it, so redaction of model input stays the
+    broader rule and recorded evidence keeps its exact form.
     """
     found: dict[str, str] = {}
     raw = url_spellings(text)
-    for _start, _end, spelled, absolute in raw:
+    directives = _source_directive_starts(text)
+    for start, _end, spelled, absolute in raw:
+        if start in directives:
+            continue
         canonical = corpus_schema.canonicalize_url(absolute)
         found.setdefault(canonical, spelled)
 
@@ -217,7 +266,10 @@ def output_urls(text: str) -> list[tuple[str, str]]:
         remove_backslash_escapes(html.unescape(masked)),
     )
     for decoded in decodings:
-        for _start, _end, spelled, absolute in url_spellings(decoded):
+        directives = _source_directive_starts(decoded)
+        for start, _end, spelled, absolute in url_spellings(decoded):
+            if start in directives:
+                continue
             canonical = corpus_schema.canonicalize_url(absolute)
             found.setdefault(canonical, spelled)
     return list(found.items())
@@ -967,15 +1019,24 @@ def _normalize(text: str) -> str:
 
 
 def _normalize_figure(text: str) -> str:
-    """Normalize percentage spelling and abbreviated year-range endings."""
+    """Normalize separators, percentage spelling, and abbreviated year ranges.
+
+    The decimal point is part of the value: without it ``1.5%`` and ``15%``
+    are one token. Commas group digits, and a period or comma that ends a
+    number is sentence punctuation. The ends of a range stay separate.
+    """
     value = re.sub(r"\s*percent$", "%", text.strip(), flags=re.IGNORECASE)
-    if match := _ABBREVIATED_YEAR_RANGE.fullmatch(value):
+    numbers = [
+        number.rstrip(".,").replace(",", "")
+        for number in re.findall(_SCALAR_FIGURE, value)
+    ]
+    if match := _ABBREVIATED_YEAR_RANGE.fullmatch(value.rstrip(".,")):
         start = int(match.group("start"))
         end = (start // 100) * 100 + int(match.group("end"))
         if end < start:
             end += 100
-        return f"{start}{end}"
-    return _normalize(value)
+        numbers = [str(start), str(end)]
+    return "-".join(numbers) + ("%" if value.endswith("%") else "")
 
 
 def _decimal_token(value: Decimal) -> str:
