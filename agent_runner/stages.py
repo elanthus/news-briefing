@@ -12,6 +12,7 @@ from agent_runner.output import (
     REPAIRABLE_CHECKS,
     Citation,
     OutputFinding,
+    corpus_excerpts,
     empty_section_findings,
     promote_excluded_to_underfilled,
     render_briefing,
@@ -105,6 +106,7 @@ def deterministic_repair_candidate(
         config,
         citations,
         evidence=evidence,
+        excerpts=corpus_excerpts(corpus) if evidence is not None and corpus is not None else None,
     )
     if not actions or not isinstance(repaired, dict):
         return None

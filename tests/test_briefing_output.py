@@ -17,6 +17,7 @@ from agent_runner.output import (
     build_prose_schema,
     build_selection_schema,
     complete_briefing,
+    corpus_excerpts,
     detach_prose,
     project_corpus,
     project_selected_evidence,
@@ -1213,7 +1214,7 @@ class BriefingOutputTests(unittest.TestCase):
             if (text := evidence.get(
                 corpus_schema.canonicalize_url(projected.citations[ref].article_url)))
         )
-        return " ".join(" ".join(texts).split())
+        return " · ".join(" ".join(text.split()) for text in texts)
 
     def _bloat(self, excerpt):
         """A summary guaranteed to exceed the claim/evidence ratio."""
@@ -1243,6 +1244,72 @@ class BriefingOutputTests(unittest.TestCase):
         self.assertEqual(len(swap_actions), 1)
         self.assertEqual(swap_actions[0]["path"], f"topics.{first.name}[0]")
         self.assertTrue(swap_actions[0]["reason"])
+
+    def test_repair_separates_titles_summaries_and_sources_in_an_excerpt(self):
+        corpus, config, projected, output = fixture_contract()
+        first = config.sections[0]
+        used = {
+            ref for section in output["sections"].values()
+            for entry in section["topics"] for ref in entry["citation_refs"]
+        }
+        entry = output["sections"][first.name]["topics"][0]
+        extra = next(
+            ref for ref, citation in projected.citations.items()
+            if ref not in used and citation.category in first.corpus_categories
+        )
+        refs = [entry["citation_refs"][0], extra]
+        entry["citation_refs"] = refs
+        output["excluded_topics"] = {name: [] for name in output["excluded_topics"]}
+        by_url = {item["url"]: item for items in corpus["categories"].values() for item in items}
+        items = [by_url[projected.citations[ref].article_url] for ref in refs]
+        items[0].update(title="First headline", summary="First  summary\ntext.")
+        items[1].update(title="Second headline", summary="")
+        entry["summary"] = "x" * 1_000
+
+        repaired, actions = repair_structural_output(
+            output, config, projected.citations,
+            evidence=eval_briefing.corpus_evidence(corpus), excerpts=corpus_excerpts(corpus),
+        )
+
+        self.assertEqual([action["action"] for action in actions], ["replace_summary_with_excerpt"])
+        self.assertEqual(
+            repaired["sections"][first.name]["topics"][0]["summary"],
+            "First headline · First summary text. · Second headline",
+        )
+        rendered = render_briefing(
+            repaired, corpus, config, projected.citations, repair_actions=actions)
+        self.assertNotIn("claim_exceeds_evidence", {
+            finding.check for finding in eval_briefing.evaluate(corpus, rendered, config)
+        })
+
+    def test_excerpt_uses_each_evidence_text_once(self):
+        corpus = {"categories": {"news": [
+            {"title": "AI wins", "summary": "", "url": "https://ex.com/a"},
+            {"title": "Same text", "summary": "Same text", "url": "https://ex.com/b"},
+        ]}}
+        self.assertEqual(corpus_excerpts(corpus), {
+            "https://ex.com/a": "AI wins", "https://ex.com/b": "Same text"})
+
+        corpus, config, projected, output = fixture_contract()
+        first = config.sections[0]
+        entry = output["sections"][first.name]["topics"][0]
+        used = {ref for section in output["sections"].values()
+                for topic in section["topics"] for ref in topic["citation_refs"]}
+        extra = next(ref for ref, citation in projected.citations.items()
+                     if ref not in used and citation.category in first.corpus_categories)
+        entry["citation_refs"] = [entry["citation_refs"][0], extra]
+        entry["summary"] = "x" * 1_000
+        output["excluded_topics"] = {name: [] for name in output["excluded_topics"]}
+        fields = iter((("AI wins", ""), ("AI", "wins")))
+        by_url = {item["url"]: item for items in corpus["categories"].values() for item in items}
+        for ref in entry["citation_refs"]:
+            title, summary = next(fields)
+            by_url[projected.citations[ref].article_url].update(title=title, summary=summary)
+        repaired, _actions = repair_structural_output(
+            output, config, projected.citations,
+            evidence=eval_briefing.corpus_evidence(corpus), excerpts=corpus_excerpts(corpus),
+        )
+        self.assertEqual(repaired["sections"][first.name]["topics"][0]["summary"], "AI wins")
 
     def test_repair_renders_231_character_claim_from_58_character_evidence_verbatim(self):
         corpus, config, projected, output = fixture_contract()

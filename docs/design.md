@@ -207,6 +207,7 @@ When all blocking findings are repairable, code repairs before requesting a mode
 The repaired attempt returns to validation.
 A WARN-only `claim_exceeds_evidence` can also trigger repair when complete known evidence permits a safe replacement.
 Code substitutes the deduplicated evidence text and records `replace_summary_with_excerpt`.
+A middle dot separates each title, summary, and source in that text.
 The renderer adds `[verbatim]`, after any consolidated marker.
 Unsafe or incomplete evidence remains unresolved.
 The same repair is available after the correction allowance is exhausted.

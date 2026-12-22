@@ -32,6 +32,7 @@ from agent_runner.output import (
     build_prose_schema,
     build_selection_schema,
     complete_briefing,
+    corpus_excerpts,
     detach_prose,
     project_corpus,
     project_selected_evidence,
@@ -746,7 +747,8 @@ def _finalize_after_deterministic_repair(
 ) -> RunResult:
     if attempt.get("kind") != "deterministic_repair":
         repaired, actions = repair_structural_output(
-            output, config, citations, evidence=eval_briefing.corpus_evidence(corpus)
+            output, config, citations, evidence=eval_briefing.corpus_evidence(corpus),
+            excerpts=corpus_excerpts(corpus),
         )
         if actions and isinstance(repaired, dict):
             actions = [*settings.inherited_repair_actions, *actions]
