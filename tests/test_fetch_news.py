@@ -141,7 +141,7 @@ class StripHtmlTest(unittest.TestCase):
 
     def test_removes_every_markup_form(self):
         cases = {
-            '<a href="https://ex.com">x</a><br/>y': "xy",
+            '<a href="https://ex.com">x</a><br/>y': "x y",
             '<g-emoji class="g">z</g-emoji>': "z",
             '<path d="M0 0"/>w</svg>': "w",
             "<!-- note --><?php x ?>v": "v",
@@ -157,10 +157,27 @@ class StripHtmlTest(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(strip_html(source), expected)
 
+    def test_breaking_elements_separate_the_text_around_them(self):
+        cases = {
+            "<p>One.</p><p>Two.</p>": "One. Two.",
+            "<p>One.</p>\n\n<P>Two.</P>": "One. Two.",
+            "Hello<br>World<BR/>again": "Hello World again",
+            "<ul><li>2024</li><li>15% growth</li></ul>": "2024 15% growth",
+            "<h1>Title</h1>Body": "Title Body",
+            "<tr><td>4</td><td>5</td></tr>": "4 5",
+            "&lt;p&gt;One.&lt;/p&gt;&lt;p&gt;Two.&lt;/p&gt;": "One. Two.",
+            '<p>A</p>B&lt;figure&gt;&lt;img src="https://x/i.png"&gt;&lt;/figure&gt;C': "A B C",
+            "un<em>believ</em>able <b>H</b><sub>2</sub>O": "unbelievable H2O",
+            "Two  spaces\nand a line": "Two  spaces\nand a line",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(strip_html(source), expected)
+
     def test_removes_markup_that_a_feed_escaped_twice(self):
         self.assertEqual(strip_html("&lt;p&gt;A &amp;amp; B&lt;/p&gt;"), "A & B")
-        self.assertEqual(strip_html("one&lt;br /&gt;two"), "onetwo")
-        self.assertEqual(strip_html("one&lt;hr /&gt;two"), "onetwo")
+        self.assertEqual(strip_html("one&lt;br /&gt;two"), "one two")
+        self.assertEqual(strip_html("one&lt;hr /&gt;two"), "one two")
         self.assertEqual(strip_html("&lt;p&gt;Opening tag only"), "Opening tag only")
 
     def test_removes_an_escaped_media_embed_beside_real_markup(self):
@@ -591,6 +608,20 @@ class RelevanceTest(unittest.TestCase):
                 "Running gpt-oss-120b at home",
                 "GPT\u20114o pricing changes",
             ):
+                with self.subTest(source=source, title=title):
+                    self.assertTrue(is_relevant_item(
+                        {"source": source, "title": title, "summary": ""}))
+
+    def test_plural_terms_are_as_relevant_as_singular_ones(self):
+        for source, titles in {
+            "Ars Technica": ("LLMs cannot reason, study finds", "Why language models hallucinate",
+                             "Chatbots are changing school"),
+            "Hacker News": ("LLMs are eating search", "Agents that write tests", "Small models win",
+                            "What developers want", "Prompts as programs"),
+            "GitHub Changelog": ("New models in public preview", "Custom agents for teams"),
+            "Simon Willison's Weblog": ("Running LLMs on a laptop", "Reusable prompts"),
+        }.items():
+            for title in titles:
                 with self.subTest(source=source, title=title):
                     self.assertTrue(is_relevant_item(
                         {"source": source, "title": title, "summary": ""}))

@@ -19,15 +19,15 @@ _MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 # cuts obvious corpus noise before it consumes model context without
 # pretending that a keyword filter can rank importance.
 AI_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|machine learning|deep learning|llm|"
-    r"language model|neural|openai|anthropic|claude|chatgpt|gemini|"
-    r"deepmind|mistral|xai|grok|copilot|codex|cursor|agentic|ai agent|"
+    r"\b(?:ai|artificial intelligence|machine learning|deep learning|llms?|"
+    r"language models?|chatbots?|neural|openai|anthropic|claude|chatgpt|gemini|"
+    r"deepmind|mistral|xai|grok|copilots?|codex|cursor|agentic|ai agents?|"
     + _MODEL_NAMES + r"|"
-    r"model training|model inference|prompt injection|"
+    r"model training|model inference|prompt injections?|"
     # Infrastructure and autonomy are AI topics even when a feed item does not
     # contain the literal term "AI".
     r"data ?cent(?:er|re)s?|gpus?|tpus?|nvidia|semiconductors?|compute|"
-    r"inference|training run|self-driving|autonomous|robotaxis?|robotics?|"
+    r"inference|training runs?|self-driving|autonomous|robotaxis?|robotics?|"
     r"algorithmic|facial recognition|surveillance|agi|superintelligence)\b",
     re.IGNORECASE,
 )
@@ -44,13 +44,14 @@ COMMERCE_NOISE = re.compile(
     re.IGNORECASE,
 )
 DEV_TOOL_RELEVANCE = re.compile(
-    r"\b(?:ai|copilot|agent|coding agent|model|mcp|llm|prompt)\b",
+    r"\b(?:ai|copilots?|agents?|models?|mcp|llms?|prompts?)\b",
     re.IGNORECASE,
 )
+# "code" stays singular: "codes" is mostly QR, tax, and error codes.
 HN_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|llm|model|openai|anthropic|claude|"
-    r"chatgpt|gemini|copilot|codex|cursor|agent|mcp|prompt|code|"
-    r"coding|programmer|software|developer|" + _MODEL_NAMES + r")\b",
+    r"\b(?:ai|artificial intelligence|llms?|models?|openai|anthropic|claude|"
+    r"chatgpt|chatbots?|gemini|copilots?|codex|cursor|agents?|mcp|prompts?|code|"
+    r"coding|programmers?|software|developers?|" + _MODEL_NAMES + r")\b",
     re.IGNORECASE,
 )
 SOURCE_RELEVANCE_FILTERS = {

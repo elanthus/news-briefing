@@ -22,6 +22,15 @@ _HTML_ELEMENTS = frozenset((
     "q s samp script section small source span strike strong style sub summary sup svg "
     "table tbody td tfoot th thead time title tr tt u ul var video wbr"
 ).split())
+# Elements that a browser puts on their own line or in their own cell. Removing
+# one leaves a break, so the texts on each side do not become one word.
+_BREAKING_ELEMENTS = frozenset((
+    "address article aside blockquote br caption center dd details dialog div dl dt "
+    "fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hr legend li "
+    "main nav ol p pre section summary table tbody td tfoot th thead title tr ul"
+).split())
+# Marks a break until the text is assembled. XML text cannot contain it.
+_BREAK = "\x00"
 # The first attribute form lets a quoted value contain ``<`` or ``>``; its
 # bound keeps an unclosed quote from costing a scan of the whole text.
 _ATTRIBUTES = (
@@ -43,7 +52,7 @@ _ESCAPED_FRAGMENT = re.compile(
 # An escaped media embed inside otherwise ordinary markup.
 _ESCAPED_EMBED = re.compile(r"<(?:img|video|audio|iframe|source)\s[^<>]*\bsrc=[\"']", re.IGNORECASE)
 _EMBED_TAG = re.compile(
-    rf"</?(?:figure|figcaption|picture|img|video|audio|iframe|source)\b{_ATTRIBUTES}>",
+    rf"</?(?P<name>figure|figcaption|picture|img|video|audio|iframe|source)\b{_ATTRIBUTES}>",
     re.IGNORECASE,
 )
 
@@ -69,8 +78,15 @@ def parse_feed_date(text: str | None) -> datetime | None:
         return None
 
 
+def _tag_replacement(name: str | None) -> str:
+    return _BREAK if name is not None and name.lower() in _BREAKING_ELEMENTS else ""
+
+
 def _remove_tags(text: str) -> tuple[str, bool]:
-    """Remove markup from ``text`` and report whether there was any."""
+    """Remove markup from ``text`` and report whether there was any.
+
+    Each breaking element leaves a ``_BREAK``.
+    """
     closed = set(_CLOSING_NAME.findall(text))
     found = False
 
@@ -86,7 +102,7 @@ def _remove_tags(text: str) -> tuple[str, bool]:
         ):
             return match.group()
         found = True
-        return ""
+        return _tag_replacement(name or match.group("closed"))
 
     return _TAG.sub(replacement, text), found
 
@@ -96,16 +112,17 @@ def strip_html(text: str | None) -> str:
 
     Tags are removed before entities are decoded, so an escaped ``&lt;`` stays
     text. Some feeds escape a complete fragment, or a media embed, a second
-    time; those forms are recognized after decoding. The result is plain text
-    and can contain ``<``. It is not safe to insert into HTML without escaping.
+    time; those forms are recognized after decoding. A paragraph, list item,
+    line break, or other breaking element leaves one space. The result is plain
+    text and can contain ``<``. It is not safe to insert into HTML without escaping.
     """
     stripped, had_tags = _remove_tags(text or "")
     decoded = unescape(stripped)
     if not had_tags and _ESCAPED_FRAGMENT.search(decoded):
         decoded = unescape(_remove_tags(decoded)[0])
     elif _ESCAPED_EMBED.search(decoded):
-        decoded = _EMBED_TAG.sub("", decoded)
-    return decoded.strip()
+        decoded = _EMBED_TAG.sub(lambda match: _tag_replacement(match.group("name")), decoded)
+    return " ".join(part for piece in decoded.split(_BREAK) if (part := piece.strip()))
 
 
 def publication_in_window(
