@@ -1336,6 +1336,20 @@ class ClaimGroundingTest(unittest.TestCase):
                 self.assertIn("claim_exceeds_evidence", [finding.check for finding in findings])
 
 
+    def test_only_whole_words_count_as_contained_text(self):
+        for texts, expected in (
+            (["Model 30", "Model 3"], ["Model 30", "Model 3"]),
+            (["Model 3.5 ships", "Model 3"], ["Model 3.5 ships", "Model 3"]),
+            (["Costs rose 13%", "3%"], ["Costs rose 13%", "3%"]),
+            (["Model 3", "The Model 3, now cheaper"], ["The Model 3, now cheaper"]),
+            (["The plant will open", "The plant will op\u2026"], ["The plant will open"]),
+            (["The plant will op...", "The plant will open"], ["The plant will open"]),
+            (["Same text", "Same text.", ""], ["Same text"]),
+        ):
+            with self.subTest(texts=texts):
+                self.assertEqual(eval_briefing.distinct_texts(texts), expected)
+
+
 class CommittedFixtureTest(unittest.TestCase):
     """The shipped reference corpus, briefing, prompt, and sample stay consistent."""
 

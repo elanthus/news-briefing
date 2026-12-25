@@ -1115,16 +1115,24 @@ def corpus_items_by_url(corpus: dict[str, Any]) -> dict[str, list[dict[str, Any]
 def distinct_texts(texts: Iterable[str]) -> list[str]:
     """Return the texts in order without any that another one repeats or contains.
 
-    The final punctuation is ignored, so a copy that a feed cut short with an
-    ellipsis counts as part of the full text. Counting a text twice would
-    forgive twice as much unsupported prose.
+    Counting a text twice would forgive twice as much unsupported prose. Whole
+    words must match, so "Model 3" stays beside "Model 30". Only a copy that a
+    feed cut short with an ellipsis can end inside a word.
     """
     unique: dict[str, str] = {}
+    complete = set()
     for text in texts:
         if key := " ".join(text.split()).rstrip(" .\u2026"):
             unique.setdefault(key, text)
-    return [text for key, text in unique.items()
-            if not any(key != other and key in other for other in unique)]
+            if not text.rstrip().endswith(("\u2026", "...")):
+                complete.add(key)
+
+    def contained(key: str) -> bool:
+        end = r"(?=[.,;:!?\u2026]*(?:\s|$))" if key in complete else ""
+        pattern = re.compile(rf"(?<!\S){re.escape(key)}{end}")
+        return any(key != other and pattern.search(other) for other in unique)
+
+    return [text for key, text in unique.items() if not contained(key)]
 
 
 def corpus_evidence(corpus: dict[str, Any]) -> dict[str, str]:
