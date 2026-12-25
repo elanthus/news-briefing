@@ -9,7 +9,7 @@ from news_fetch.model import Item
 # Model families whose version number is written as part of the word. Each
 # pattern consumes the attached suffix, so the closing word boundary of the
 # filters below also accepts names such as GPT-4o, Llama4, and Qwen3.
-_MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
+_MODEL_NAMES = r"gpts?|gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 
 # The Verge, Ars Technica, and Wired feeds cover all of technology (and
 # sometimes shopping/entertainment), the GitHub Changelog covers the whole
@@ -19,7 +19,7 @@ _MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 # cuts obvious corpus noise before it consumes model context without
 # pretending that a keyword filter can rank importance.
 AI_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|machine learning|deep learning|llms?|"
+    r"\b(?:ais?|artificial intelligence|machine learning|deep learning|llms?|"
     r"language models?|chatbots?|neural|openai|anthropic|claude|chatgpt|gemini|"
     r"deepmind|mistral|xai|grok|copilots?|codex|cursor|agentic|ai agents?|"
     + _MODEL_NAMES + r"|"
@@ -44,13 +44,13 @@ COMMERCE_NOISE = re.compile(
     re.IGNORECASE,
 )
 DEV_TOOL_RELEVANCE = re.compile(
-    r"\b(?:ai|copilots?|agents?|models?|mcp|llms?|prompts?)\b",
+    r"\b(?:ais?|copilots?|agents?|models?|mcps?|llms?|prompts?)\b",
     re.IGNORECASE,
 )
 # "code" stays singular: "codes" is mostly QR, tax, and error codes.
 HN_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|llms?|models?|openai|anthropic|claude|"
-    r"chatgpt|chatbots?|gemini|copilots?|codex|cursor|agents?|mcp|prompts?|code|"
+    r"\b(?:ais?|artificial intelligence|llms?|models?|openai|anthropic|claude|"
+    r"chatgpt|chatbots?|gemini|copilots?|codex|cursor|agents?|mcps?|prompts?|code|"
     r"coding|programmers?|software|developers?|" + _MODEL_NAMES + r")\b",
     re.IGNORECASE,
 )

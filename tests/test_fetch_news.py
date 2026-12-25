@@ -165,6 +165,10 @@ class StripHtmlTest(unittest.TestCase):
             "<ul><li>2024</li><li>15% growth</li></ul>": "2024 15% growth",
             "<h1>Title</h1>Body": "Title Body",
             "<tr><td>4</td><td>5</td></tr>": "4 5",
+            "<select><option>Red</option><option>Blue</option></select>": "Red Blue",
+            "<button>Yes</button><button>No</button>": "Yes No",
+            "Option<T> and Option<U>": "Option<T> and Option<U>",
+            "AI\0model": "AI model",
             "&lt;p&gt;One.&lt;/p&gt;&lt;p&gt;Two.&lt;/p&gt;": "One. Two.",
             '<p>A</p>B&lt;figure&gt;&lt;img src="https://x/i.png"&gt;&lt;/figure&gt;C': "A B C",
             "un<em>believ</em>able <b>H</b><sub>2</sub>O": "unbelievable H2O",
@@ -615,10 +619,10 @@ class RelevanceTest(unittest.TestCase):
     def test_plural_terms_are_as_relevant_as_singular_ones(self):
         for source, titles in {
             "Ars Technica": ("LLMs cannot reason, study finds", "Why language models hallucinate",
-                             "Chatbots are changing school"),
+                             "Chatbots are changing school", "Can AIs be conscious?", "Custom GPTs arrive"),
             "Hacker News": ("LLMs are eating search", "Agents that write tests", "Small models win",
-                            "What developers want", "Prompts as programs"),
-            "GitHub Changelog": ("New models in public preview", "Custom agents for teams"),
+                            "What developers want", "Prompts as programs", "Too many MCPs", "AIs play Diplomacy"),
+            "GitHub Changelog": ("New models in public preview", "Custom agents for teams", "Private MCPs"),
             "Simon Willison's Weblog": ("Running LLMs on a laptop", "Reusable prompts"),
         }.items():
             for title in titles:

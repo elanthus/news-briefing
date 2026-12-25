@@ -25,11 +25,13 @@ _HTML_ELEMENTS = frozenset((
 # Elements that a browser puts on their own line or in their own cell. Removing
 # one leaves a break, so the texts on each side do not become one word.
 _BREAKING_ELEMENTS = frozenset((
-    "address article aside blockquote br caption center dd details dialog div dl dt "
-    "fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hr legend li "
-    "main nav ol p pre section summary table tbody td tfoot th thead title tr ul"
+    "address article aside blockquote br button caption center dd details dialog div dl dt "
+    "fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr "
+    "legend li main menu nav ol optgroup option p pre search section summary table "
+    "tbody td tfoot th thead title tr ul"
 ).split())
-# Marks a break until the text is assembled. XML text cannot contain it.
+# Marks a break until the text is assembled. XML text cannot contain it, and one
+# in a JSON source also becomes a space.
 _BREAK = "\x00"
 # The first attribute form lets a quoted value contain ``<`` or ``>``; its
 # bound keeps an unclosed quote from costing a scan of the whole text.
