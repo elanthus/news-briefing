@@ -707,6 +707,7 @@ def repair_structural_output(
                     url = corpus_schema.canonicalize_url(citation.url)
                     if evidence.get(url):
                         cited.setdefault(evidence[url], url)
+                cited = {text: cited[text] for text in eval_briefing.distinct_texts(cited)}
                 support = " ".join(cited).strip()
                 if not support:
                     continue

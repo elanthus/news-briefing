@@ -37,7 +37,7 @@ import re
 import sys
 import unicodedata
 import urllib.parse
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from decimal import Decimal, InvalidOperation
 from typing import Any, NamedTuple
 
@@ -1112,6 +1112,21 @@ def corpus_items_by_url(corpus: dict[str, Any]) -> dict[str, list[dict[str, Any]
     return merged
 
 
+def distinct_texts(texts: Iterable[str]) -> list[str]:
+    """Return the texts in order without any that another one repeats or contains.
+
+    The final punctuation is ignored, so a copy that a feed cut short with an
+    ellipsis counts as part of the full text. Counting a text twice would
+    forgive twice as much unsupported prose.
+    """
+    unique: dict[str, str] = {}
+    for text in texts:
+        if key := " ".join(text.split()).rstrip(" .\u2026"):
+            unique.setdefault(key, text)
+    return [text for key, text in unique.items()
+            if not any(key != other and key in other for other in unique)]
+
+
 def corpus_evidence(corpus: dict[str, Any]) -> dict[str, str]:
     """Cited URL -> the text the briefing is entitled to draw claims from.
 
@@ -1122,15 +1137,12 @@ def corpus_evidence(corpus: dict[str, Any]) -> dict[str, str]:
     The keys are canonical because the briefing's links are: a citation that
     differs cosmetically must still find its evidence, or the claim checks
     silently skip the topic. When several items share a URL, their distinct
-    texts are joined. A text that another one contains is not counted again.
+    titles and summaries are joined.
     """
     evidence = {}
     for url, items in corpus_items_by_url(corpus).items():
-        texts = list(dict.fromkeys(
-            f"{item.get('title', '')} {item.get('summary', '')}".strip() for item in items))
-        evidence[url] = " ".join(
-            text for text in texts
-            if not any(text != other and text in other for other in texts))
+        texts = [str(item.get(field, "")) for item in items for field in ("title", "summary")]
+        evidence[url] = " ".join(texts if len(items) == 1 else distinct_texts(texts)).strip()
     return evidence
 
 
@@ -1248,9 +1260,8 @@ def check_claims_supported(
                                        bucket.get("topic_links", []),
                                        strict=True):
             # A Hacker News item is reachable by both its article and its
-            # discussion URL; counting its text twice would forgive twice as
-            # much unsupported prose.
-            support = " ".join(dict.fromkeys(
+            # discussion URL, so its text must not count twice.
+            support = " ".join(distinct_texts(
                 evidence[url] for url in links if evidence.get(url))).strip()
             if not support:
                 continue

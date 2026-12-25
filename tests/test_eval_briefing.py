@@ -1315,6 +1315,27 @@ class ClaimGroundingTest(unittest.TestCase):
                 })
 
 
+    def test_copies_of_one_summary_count_once(self):
+        summary = "The company said the plant will open next year and employ 300 people in Ohio."
+        item = {"title": "Ohio plant opens", "summary": summary, "url": "https://ex.com/s"}
+        hn = "https://news.ycombinator.com/item?id=9"
+        article = "https://ex.com/s"
+        for name, copies, cited in (
+            ("retitled", [item, {**item, "title": "Ohio plant to open"}], [article]),
+            ("cut short", [item, {**item, "summary": summary[:60] + "\u2026"}], [article]),
+            ("article and discussion", [{**item, "discussion": hn},
+                                        {"title": "Discussion of the plant", "summary": "", "url": hn}],
+             [article, hn]),
+        ):
+            with self.subTest(name=name):
+                evidence = eval_briefing.corpus_evidence({"categories": {"news": copies}})
+                self.assertEqual(evidence[article].count(summary[:59]), 1)
+                topic = {"topics": ["Plant"], "topic_texts": ["Unsupported prose. " * 14],
+                         "topic_links": [cited]}
+                findings = eval_briefing.check_claims_supported({"news": topic}, evidence)
+                self.assertIn("claim_exceeds_evidence", [finding.check for finding in findings])
+
+
 class CommittedFixtureTest(unittest.TestCase):
     """The shipped reference corpus, briefing, prompt, and sample stay consistent."""
 
