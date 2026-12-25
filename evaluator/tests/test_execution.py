@@ -660,6 +660,13 @@ class ExecutionTest(unittest.TestCase):
             self.assertEqual(reviewed["successes"], 1)
             self.assertEqual(reviewed["trials"], 1)
 
+            # An exported bundle records the counts without the files.
+            counted = copy.deepcopy(manifest)
+            apply_adjudications(manifest, output / "bundle")
+            self.assertEqual(manifest, counted)
+            del manifest["results"][0]["final"]["human_grounding_reviewed_topics"]
+            with self.assertRaisesRegex(ValueError, "adjudication file is missing"):
+                apply_adjudications(manifest, output / "bundle")
 
     def test_per_case_corpus_override_is_hashed_and_used_independently(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

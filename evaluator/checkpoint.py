@@ -524,8 +524,10 @@ def initialize_run(
         "ceiling_known_cost_calls": 0,
         "ceiling_unknown_cost_calls": 0,
         "ceiling_estimated_unknown_cost_usd": 0.0,
-        "suite": str(suite_path),
-        "protocol": str(protocol_path),
+        # A judge resolves a relative path against the run directory, so a path
+        # relative to this command's working directory would name another file.
+        "suite": str(suite_path.resolve()),
+        "protocol": str(protocol_path.resolve()),
         "grounding_measure": (
             "Deterministic proxy: topic has no citation, an ungrounded citation, "
             "or a figure/quotation/length heuristic. "

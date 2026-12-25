@@ -561,6 +561,9 @@ def main() -> int:
                            if result["updates_generation_report"] else None),
             }, indent=2, sort_keys=True))
             return 0
+        if (args.manifest.parent / "SHA256SUMS").exists():
+            raise ValueError("this directory is an exported bundle, and report would change its "
+                             "checksummed files; use verify-public-run to recalculate its report")
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         apply_adjudications(manifest, args.manifest.parent)
         destination = args.manifest.parent

@@ -56,10 +56,12 @@ def _protocol_checks(
     providers: list[tuple[str, str]],
     prompt_versions: dict[str, Path],
     suite_path: Path,
+    corpus_path: Path,
     trials: int,
     timeout: int,
     temperature: float | None,
     reasoning: str | None,
+    reasoning_effort: str | None,
     run_kind: str,
     execution_seed: int | None,
     cost_ceiling_usd: float | None,
@@ -77,6 +79,12 @@ def _protocol_checks(
                 "protocol_hash", actual == entry.get("sha256"),
                 f"{entry['path']} {'matches' if actual == entry.get('sha256') else 'differs from'} the protocol hash",
             )
+    inputs = [entry for entry in protocol.get("inputs", []) if isinstance(entry, dict)]
+    if inputs and corpus_path.is_file():
+        pinned_corpus = sha256_file(corpus_path) in {entry.get("sha256") for entry in inputs}
+        checks.add("protocol_corpus", pinned_corpus,
+                   f"--corpus {_relative(corpus_path)} {'is' if pinned_corpus else 'is not'} "
+                   "one of the protocol inputs")
     status = protocol.get("status")
     if run_kind == "final":
         checks.add("protocol_status", status == "frozen_for_run",
@@ -114,6 +122,7 @@ def _protocol_checks(
             "timeout_seconds": timeout,
             "temperature": sent.pop() if len(sent) == 1 else sorted(sent, key=repr),
             "reasoning": reasoning,
+            "reasoning_effort": reasoning_effort,
             "run_kind": run_kind,
             "execution_seed": execution_seed,
         }
@@ -212,11 +221,25 @@ def preflight_run(
                 checks.add("protocol_parse", True, f"protocol_id {loaded['protocol_id']!r}")
             else:
                 checks.add("protocol_parse", False, "protocol must be an object with a protocol_id")
+    # Resuming uses the seed of the interrupted run, so the plan and the protocol
+    # must be checked against that seed too.
+    resume_manifest: dict[str, Any] | None = None
+    resume_problem: str | None = None
+    if resume:
+        assert output_dir is not None
+        try:
+            resume_manifest = _load_resume_manifest(output_dir)
+        except ValueError as exc:
+            resume_problem = str(exc)
+        else:
+            if run_kind == "final" and execution_seed is None:
+                execution_seed = resume_manifest.get("execution_seed")
     if protocol is not None:
         _protocol_checks(
             checks, protocol, providers=providers, prompt_versions=prompt_versions,
-            suite_path=suite_path, trials=trials, timeout=timeout, temperature=temperature,
-            reasoning=reasoning, run_kind=run_kind, execution_seed=execution_seed,
+            suite_path=suite_path, corpus_path=corpus_path, trials=trials, timeout=timeout,
+            temperature=temperature, reasoning=reasoning, reasoning_effort=reasoning_effort,
+            run_kind=run_kind, execution_seed=execution_seed,
             cost_ceiling_usd=cost_ceiling_usd,
         )
 
@@ -247,7 +270,7 @@ def preflight_run(
                 suite_path=suite_path, corpus_path=corpus_path, protocol_path=protocol_path,
                 run_kind=run_kind, execution_seed=execution_seed,
                 cost_ceiling_usd=cost_ceiling_usd, cost_ceiling_provider=cost_ceiling_provider,
-                resume_manifest=None, source_provenance=source_provenance,
+                resume_manifest=resume_manifest, source_provenance=source_provenance,
                 provenance=_git_provenance, circuit_breaker_threshold=CIRCUIT_BREAKER_THRESHOLD,
             )
         except ValueError as exc:
@@ -276,9 +299,10 @@ def preflight_run(
     if output_dir is not None:
         if resume:
             try:
-                manifest = _load_resume_manifest(output_dir)
+                if resume_manifest is None:
+                    raise ValueError(resume_problem)
                 if identity is not None:
-                    _validate_resume_identity(manifest, identity, run_kind)
+                    _validate_resume_identity(resume_manifest, identity, run_kind)
                 checks.add("output_dir", True, f"{_relative(output_dir)} holds a resumable running checkpoint")
             except ValueError as exc:
                 checks.add("output_dir", False, str(exc))

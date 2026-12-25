@@ -176,6 +176,19 @@ class PublicRunTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "row primitive mismatch"):
                 verify_public_run(output)
 
+    def test_report_refuses_an_exported_bundle_and_leaves_it_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory)
+            manifest = bundle / "manifest.json"
+            manifest.write_text("{}", encoding="utf-8")
+            (bundle / "SHA256SUMS").write_text("", encoding="utf-8")
+            stderr = io.StringIO()
+            with redirect_stderr(stderr), patch.object(sys, "argv", ["evaluator", "report", str(manifest)]), \
+                    self.assertRaises(SystemExit):
+                evaluator_cli.main()
+            self.assertIn("use verify-public-run", stderr.getvalue())
+            self.assertEqual({path.name for path in bundle.iterdir()}, {"manifest.json", "SHA256SUMS"})
+
     def test_verify_rejects_symlinked_checksums_and_bundle_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
