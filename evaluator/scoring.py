@@ -308,7 +308,7 @@ def _semantic_adjudication_template(
 
 
 def _adjudication(
-    artifact_root: Path, relative_path: str | None, final: dict[str, Any], count_field: str,
+    artifact_root: Path, relative_path: str | None, counts_recorded: bool,
 ) -> dict[str, Any] | None:
     """Load a row's adjudication file, or return ``None`` to keep its recorded counts.
 
@@ -321,7 +321,7 @@ def _adjudication(
     if path.exists():
         payload: dict[str, Any] = _json(path)
         return payload
-    if count_field in final:
+    if counts_recorded:
         return None
     raise ValueError(f"adjudication file is missing and the manifest records no counts: {path}")
 
@@ -333,15 +333,16 @@ def apply_adjudications(manifest: dict[str, Any], artifact_root: Path) -> None:
         if not isinstance(final, dict):
             continue
 
-        payload = _adjudication(
-            artifact_root, row.get("grounding_adjudication"), final, "human_grounding_reviewed_topics")
+        # The runner writes zero semantic counts into a new row, so only the field
+        # that this function alone writes shows that reviews were merged before.
+        counts_recorded = "human_grounding_reviewed_topics" in final
+        payload = _adjudication(artifact_root, row.get("grounding_adjudication"), counts_recorded)
         if payload is not None:
             labels = [topic.get("grounding_error") for topic in payload.get("topics", [])]
             final["human_grounding_reviewed_topics"] = sum(isinstance(label, bool) for label in labels)
             final["human_grounding_error_topics"] = sum(label is True for label in labels)
 
-        payload = _adjudication(
-            artifact_root, row.get("semantic_adjudication"), final, "semantic_reviewed_propositions")
+        payload = _adjudication(artifact_root, row.get("semantic_adjudication"), counts_recorded)
         if payload is None:
             continue
         judgments = payload.get("judgments", [])

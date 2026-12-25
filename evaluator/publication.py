@@ -6,7 +6,7 @@ import copy
 import json
 import math
 from collections.abc import Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from agent_runner.hashing import sha256_file
@@ -18,6 +18,7 @@ from evaluator.scoring import apply_adjudications
 
 PRIVATE_KEYS = {"provider_request_id"}
 
+# The suite and protocol paths differ between checkouts. Their hashes bind the content.
 SPLIT_RUN_IDENTITY_FIELDS = (
     "schema_version",
     "generation_path",
@@ -27,12 +28,10 @@ SPLIT_RUN_IDENTITY_FIELDS = (
     "execution_seed",
     "cost_ceiling_provider",
     "circuit_breaker_threshold",
-    "suite",
     "suite_sha256",
     "corpus_sha256",
     "case_corpus_sha256",
     "config_sha256",
-    "protocol",
     "protocol_sha256",
     "prompt_sha256",
     "prompt_order",
@@ -54,7 +53,9 @@ def _write_json(path: Path, payload: Any) -> None:
 def _portable_path(value: str) -> str:
     path = Path(value)
     if not path.is_absolute():
-        return value
+        # A manifest written on another operating system holds that system's paths.
+        foreign = PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute()
+        return "<external-path-redacted>" if foreign else value
     try:
         return path.resolve().relative_to(ROOT.resolve()).as_posix()
     except ValueError:
@@ -213,11 +214,17 @@ def _component_descriptor(
     }
 
 
-def _expected_adapter_rows(source: dict[str, Any]) -> set[tuple[str, str, int]]:
-    suite_path = Path(source.get("suite", ""))
-    if not suite_path.is_absolute():
-        suite_path = ROOT / suite_path
-    if not suite_path.is_file() or sha256_file(suite_path) != source.get("suite_sha256"):
+def _expected_adapter_rows(
+    source: dict[str, Any], suite_paths: Sequence[str],
+) -> set[tuple[str, str, int]]:
+    """Return the rows each adapter needs, read from the first available suite file."""
+    # ROOT / path keeps an absolute path unchanged.
+    suite_path = next(
+        (ROOT / path for path in suite_paths
+         if (ROOT / path).is_file() and sha256_file(ROOT / path) == source.get("suite_sha256")),
+        None,
+    )
+    if suite_path is None:
         raise ValueError("split final-run suite is missing or differs from its recorded hash")
     suite = json.loads(suite_path.read_text(encoding="utf-8"))
     cases = suite.get("cases")
@@ -308,7 +315,8 @@ def _merge_public_sources(
     rows: list[dict[str, Any]] = []
     adapters: set[tuple[Any, Any]] = set()
     observed_cost = 0.0
-    expected_rows = _expected_adapter_rows(first)
+    expected_rows = _expected_adapter_rows(
+        first, [str(source.get("suite", "")) for source, _path in loaded])
     matched_pairs = len(first.get("matched_pair_case_ids", [])) * len(first["prompt_order"]) * first["trials_per_case"]
     for source, _path in loaded:
         if source.get("run_status") not in _PUBLISHABLE_RUN_STATUSES:
@@ -393,6 +401,8 @@ def export_public_run(
 ) -> dict[str, Any]:
     """Write sufficient public evidence to recalculate and audit a completed final run."""
     manifest_paths = [manifest_path] if isinstance(manifest_path, Path) else list(manifest_path)
+    if any((path.parent / "SHA256SUMS").exists() for path in manifest_paths):
+        raise ValueError("an exported bundle cannot be exported again: it does not hold the adjudication files")
     source, components, component_descriptors = _merge_public_sources(manifest_paths)
     code = source["code"]
     if output_dir.exists():

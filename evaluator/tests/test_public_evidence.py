@@ -23,6 +23,7 @@ from evaluator.evidence_assets import (
     read_sums,
 )
 from evaluator.publication import (
+    _portable_path,
     _recorded_verification_command,
     export_public_run,
     verify_public_run,
@@ -186,8 +187,17 @@ class PublicRunTest(unittest.TestCase):
             with redirect_stderr(stderr), patch.object(sys, "argv", ["evaluator", "report", str(manifest)]), \
                     self.assertRaises(SystemExit):
                 evaluator_cli.main()
-            self.assertIn("use verify-public-run", stderr.getvalue())
+            self.assertIn("run it on the original run directory", stderr.getvalue())
+            with self.assertRaisesRegex(ValueError, "cannot be exported again"):
+                export_public_run(manifest, bundle / "again")
             self.assertEqual({path.name for path in bundle.iterdir()}, {"manifest.json", "SHA256SUMS"})
+
+    def test_portable_path_redacts_the_paths_of_every_operating_system(self) -> None:
+        for value in ("/home/person/suite.json", "C:\\Users\\person\\suite.json", "C:/Users/person/suite.json"):
+            with self.subTest(value=value):
+                self.assertEqual(_portable_path(value), "<external-path-redacted>")
+        self.assertEqual(_portable_path(str(ROOT / "evaluator/suite.json")), "evaluator/suite.json")
+        self.assertEqual(_portable_path("evaluator/suite.json"), "evaluator/suite.json")
 
     def test_verify_rejects_symlinked_checksums_and_bundle_files(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -202,7 +212,7 @@ class PublicRunTest(unittest.TestCase):
                     output = root / f"bundle-{filename}"
                     export_public_run(manifest_path, output)
                     member = output / filename
-                    target = root / filename
+                    target = root / f"moved-{filename}"
                     member.rename(target)
                     symlink(member, target)
                     with self.assertRaisesRegex(ValueError, message):
@@ -358,8 +368,11 @@ class PublicRunTest(unittest.TestCase):
 
             supplement = root / "supplement"
             supplement.mkdir()
+            # This component ran in another checkout, so it recorded other paths.
             supplement_manifest: dict[str, Any] = {
                 **common,
+                "suite": str(root / "elsewhere/suite.json"),
+                "protocol": str(root / "elsewhere/protocol.json"),
                 "run_status": "complete",
                 "planned_case_trials": 2,
                 "generation_controls": [controls[1]],

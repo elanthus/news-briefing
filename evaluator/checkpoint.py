@@ -425,7 +425,7 @@ def _validate_resume_row(
     )
 
 
-def _resume_state(
+def validate_resume(
     manifest: dict[str, Any],
     plan: EvaluationPlan,
     adapters: list[Adapter],
@@ -433,8 +433,8 @@ def _resume_state(
     run_kind: str,
     cost_ceiling_usd: float | None,
     cost_ceiling_provider: str | None,
-    checkpoint: Callable[[dict[str, Any], Path], dict[str, Any]],
-) -> RunState:
+) -> tuple[list[dict[str, Any]], CeilingCosts]:
+    """Check a saved checkpoint against its plan without changing either one."""
     _validate_resume_identity(manifest, plan.identity, run_kind)
     raw_results = manifest.get("results")
     if not isinstance(raw_results, list) or any(
@@ -465,11 +465,25 @@ def _resume_state(
         )
     for adapter in adapters:
         _reconstruct_failure_state(results, adapter.provider, adapter.model)
-    history = manifest.setdefault("resume_history", [])
-    if not isinstance(history, list):
+    if not isinstance(manifest.get("resume_history", []), list):
         raise ValueError("cannot resume corrupt checkpoint: resume_history must be a list")
-    history.append(datetime.now(UTC).isoformat())
-    state = RunState(manifest, results, observed)
+    return results, costs
+
+
+def _resume_state(
+    manifest: dict[str, Any],
+    plan: EvaluationPlan,
+    adapters: list[Adapter],
+    output_dir: Path,
+    run_kind: str,
+    cost_ceiling_usd: float | None,
+    cost_ceiling_provider: str | None,
+    checkpoint: Callable[[dict[str, Any], Path], dict[str, Any]],
+) -> RunState:
+    results, costs = validate_resume(
+        manifest, plan, adapters, output_dir, run_kind, cost_ceiling_usd, cost_ceiling_provider)
+    manifest.setdefault("resume_history", []).append(datetime.now(UTC).isoformat())
+    state = RunState(manifest, results, costs.observed_usd)
     _apply_ceiling_costs(state, costs)
     completed_report = None
     if len(results) == len(plan.planned_units):

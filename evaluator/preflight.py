@@ -19,8 +19,8 @@ from agent_runner.hashing import sha256_file
 from agent_runner.providers import TEMPERATURE_UNSUPPORTED_MODELS
 
 from evaluator.adapters import Adapter, production_adapter_for
-from evaluator.checkpoint import _load_resume_manifest, _validate_resume_identity
-from evaluator.plan import resolve_evaluation_plan
+from evaluator.checkpoint import _load_resume_manifest, validate_resume
+from evaluator.plan import EvaluationPlan, resolve_evaluation_plan
 from evaluator.runner import CIRCUIT_BREAKER_THRESHOLD, ROOT, _git_provenance, final_source_provenance
 
 CREDENTIAL_ENVIRONMENT = {
@@ -66,7 +66,13 @@ def _protocol_checks(
     execution_seed: int | None,
     cost_ceiling_usd: float | None,
 ) -> None:
-    entries = list(protocol.get("inputs", [])) + list(protocol.get("prompts", []))
+    entries: list[dict[str, Any]] = []
+    for field in ("inputs", "prompts"):
+        listed = protocol.get(field, [])
+        if isinstance(listed, list) and all(isinstance(entry, dict) for entry in listed):
+            entries.extend(listed)
+        else:
+            checks.add(f"protocol_{field}", False, f"protocol {field} must be a list of objects")
     if isinstance(protocol.get("suite"), dict):
         entries.append(protocol["suite"])
     for entry in entries:
@@ -79,9 +85,10 @@ def _protocol_checks(
                 "protocol_hash", actual == entry.get("sha256"),
                 f"{entry['path']} {'matches' if actual == entry.get('sha256') else 'differs from'} the protocol hash",
             )
-    inputs = [entry for entry in protocol.get("inputs", []) if isinstance(entry, dict)]
-    if inputs and corpus_path.is_file():
-        pinned_corpus = sha256_file(corpus_path) in {entry.get("sha256") for entry in inputs}
+    inputs = protocol.get("inputs")
+    if isinstance(inputs, list) and inputs and corpus_path.is_file():
+        digest = sha256_file(corpus_path)
+        pinned_corpus = any(isinstance(entry, dict) and entry.get("sha256") == digest for entry in inputs)
         checks.add("protocol_corpus", pinned_corpus,
                    f"--corpus {_relative(corpus_path)} {'is' if pinned_corpus else 'is not'} "
                    "one of the protocol inputs")
@@ -121,7 +128,8 @@ def _protocol_checks(
             "trials_per_case": trials,
             "timeout_seconds": timeout,
             "temperature": sent.pop() if len(sent) == 1 else sorted(sent, key=repr),
-            "reasoning": reasoning,
+            # An effort implies enabled reasoning, as in the adapter.
+            "reasoning": "enabled" if reasoning is None and reasoning_effort is not None else reasoning,
             "reasoning_effort": reasoning_effort,
             "run_kind": run_kind,
             "execution_seed": execution_seed,
@@ -261,7 +269,7 @@ def preflight_run(
                 }
 
     plan_summary: dict[str, Any] | None = None
-    identity: dict[str, Any] | None = None
+    plan: EvaluationPlan | None = None
     if (protocol is not None and all(path.is_file() for path in (suite_path, corpus_path, protocol_path))
             and len(adapters) == len(providers)):
         try:
@@ -301,8 +309,9 @@ def preflight_run(
             try:
                 if resume_manifest is None:
                     raise ValueError(resume_problem)
-                if identity is not None:
-                    _validate_resume_identity(resume_manifest, identity, run_kind)
+                if plan is not None:
+                    validate_resume(resume_manifest, plan, adapters, output_dir, run_kind,
+                                    cost_ceiling_usd, cost_ceiling_provider)
                 checks.add("output_dir", True, f"{_relative(output_dir)} holds a resumable running checkpoint")
             except ValueError as exc:
                 checks.add("output_dir", False, str(exc))

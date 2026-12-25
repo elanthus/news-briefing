@@ -501,8 +501,8 @@ Interrupted components, overlap, duplicate rows, and missing rows are rejected.
 
 The ledger contains row identities and score primitives without generated prose.
 The public bundle contains redacted manifests with generations, adjudications, and reports.
-It holds adjudication counts, not the per-trial files, so `report` refuses a bundle.
-`verify-public-run` recalculates the bundle's report instead.
+It holds adjudication counts, not the per-trial files, so `report` and `export-public-run` refuse a bundle.
+Run them on the original run directory.
 Provider request IDs are removed.
 Source tags and committed fixtures support independent aggregate recalculation and output-level scoring review.
 

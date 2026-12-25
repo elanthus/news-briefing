@@ -138,6 +138,7 @@ class FrozenProtocolPreflightTest(unittest.TestCase):
             matching = {**PROTOCOL_ARGS, "reasoning": "enabled", "reasoning_effort": "low"}
             for changes, expected in (
                 ({}, set()),
+                ({"reasoning": None}, set()),
                 ({"reasoning_effort": "high"}, {"protocol_control:reasoning_effort"}),
                 ({"corpus_path": other}, {"protocol_corpus"}),
             ):
@@ -146,8 +147,21 @@ class FrozenProtocolPreflightTest(unittest.TestCase):
                         **{**matching, **changes}, protocol_path=protocol,
                         output_dir=Path(temporary) / "out", before_tag=True)
                     failed = {name for name in _failed(result) if name in {
-                        "protocol_control:reasoning_effort", "protocol_corpus"}}
+                        "protocol_control:reasoning", "protocol_control:reasoning_effort", "protocol_corpus"}}
                     self.assertEqual(failed, expected)
+
+    def test_malformed_protocol_inputs_are_a_failed_check(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            protocol = _current_protocol(Path(temporary))
+            pinned = json.loads(protocol.read_text(encoding="utf-8"))
+            entry = {"path": pinned["inputs"][0]["path"], "sha256": ["x"]}
+            for inputs, expected in ((None, "protocol_inputs"), ("text", "protocol_inputs"),
+                                     ({}, "protocol_inputs"), ([entry], "protocol_corpus")):
+                with self.subTest(inputs=inputs):
+                    protocol.write_text(json.dumps({**pinned, "inputs": inputs}), encoding="utf-8")
+                    result = preflight_run(**PROTOCOL_ARGS, protocol_path=protocol,
+                                           output_dir=Path(temporary) / "out", before_tag=True)
+                    self.assertTrue(_failed(result)[expected])
 
     def test_hash_drift_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -197,12 +211,12 @@ class OutputDirectoryPreflightTest(unittest.TestCase):
                 first = self._development(Path(temporary), execution_seed=7, **final)
                 self.assertEqual(first["plan"]["execution_seed"], 7)
                 results.mkdir()
-                with patch("evaluator.preflight._validate_resume_identity") as validate:
+                with patch("evaluator.preflight.validate_resume") as validate:
                     (results / "manifest.json").write_text(json.dumps(
                         {"run_status": "running", "completed_at": None, "execution_seed": 7}), encoding="utf-8")
                     resumed = self._development(Path(temporary), resume=True, **final)
         self.assertEqual(resumed["plan"]["execution_seed"], 7)
-        self.assertEqual(validate.call_args.args[1]["execution_seed"], 7)
+        self.assertEqual(validate.call_args.args[1].execution_seed, 7)
         self.assertNotIn("output_dir", _failed(resumed))
 
     def test_resume_requires_a_running_compatible_checkpoint(self) -> None:
@@ -218,6 +232,23 @@ class OutputDirectoryPreflightTest(unittest.TestCase):
             result = self._development(Path(temporary), resume=True)
             self.assertIn("immutable fields differ", [c["detail"] for c in result["checks"]
                                                       if c["name"] == "output_dir"][0])
+
+    def test_resume_checks_the_saved_rows_as_the_run_does(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "results" / "manifest.json"
+            manifest.parent.mkdir()
+            running: dict[str, Any] = {"run_status": "running", "completed_at": None}
+            manifest.write_text(json.dumps(running), encoding="utf-8")
+            with patch("evaluator.preflight.validate_resume") as validate:
+                self._development(Path(temporary), resume=True)
+            running = {**validate.call_args.args[1].identity, **running, "observed_ceiling_cost_usd": 0.0}
+            for results, problem in (([], None), ([{"case_id": "other"}], "not an exact execution-plan prefix")):
+                with self.subTest(problem=problem):
+                    manifest.write_text(json.dumps({**running, "results": results}), encoding="utf-8")
+                    result = self._development(Path(temporary), resume=True)
+                    check = next(c for c in result["checks"] if c["name"] == "output_dir")
+                    self.assertEqual(check["ok"], problem is None, check["detail"])
+                    self.assertIn(problem or "", check["detail"])
 
 
 class PreflightCliTest(unittest.TestCase):
