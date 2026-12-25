@@ -16,7 +16,7 @@ import evaluator.__main__ as evaluator_cli
 from agent_runner.hashing import sha256_file
 from evaluator.preflight import preflight_run
 from evaluator.runner import DEFAULT_SUITE, ROOT
-from evaluator.tests.support import _resume_fixture
+from evaluator.tests.support import _final_provenance, _resume_fixture
 
 PARITY_V4 = ROOT / "evaluator" / "protocols" / "parity-v4.json"
 PROTOCOL_ARGS: dict[str, Any] = dict(
@@ -126,6 +126,58 @@ class FrozenProtocolPreflightTest(unittest.TestCase):
                      "protocol_cost_ceiling", "protocol_models", "protocol_planned_rows"):
             self.assertTrue(failed.get(name), name)
 
+    def test_unpinned_corpus_and_reasoning_effort_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            protocol = _current_protocol(Path(temporary))
+            pinned = json.loads(protocol.read_text(encoding="utf-8"))
+            pinned["controls"]["reasoning_effort"] = "low"
+            pinned["controls"]["reasoning"] = "enabled"
+            protocol.write_text(json.dumps(pinned), encoding="utf-8")
+            other = Path(temporary) / "other-corpus.json"
+            other.write_bytes(PROTOCOL_ARGS["corpus_path"].read_bytes() + b"\n")
+            matching = {**PROTOCOL_ARGS, "reasoning": "enabled", "reasoning_effort": "low"}
+            for changes, expected in (
+                ({}, set()),
+                ({"reasoning": None}, set()),
+                ({"reasoning_effort": "high"}, {"protocol_control:reasoning_effort"}),
+                ({"corpus_path": other}, {"protocol_corpus"}),
+                # Codex ignores the option and always uses medium effort.
+                ({"providers": [("codex-cli", "fixture")]}, {"protocol_control:reasoning_effort"}),
+            ):
+                with self.subTest(expected=expected):
+                    result = preflight_run(
+                        **{**matching, **changes}, protocol_path=protocol,
+                        output_dir=Path(temporary) / "out", before_tag=True)
+                    failed = {name for name in _failed(result) if name in {
+                        "protocol_control:reasoning", "protocol_control:reasoning_effort", "protocol_corpus"}}
+                    self.assertEqual(failed, expected)
+
+    def test_a_claude_run_matches_a_protocol_without_reasoning_controls(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            protocol = _current_protocol(Path(temporary))
+            pinned = json.loads(protocol.read_text(encoding="utf-8"))
+            pinned["controls"].update(reasoning=None, reasoning_effort=None)
+            protocol.write_text(json.dumps(pinned), encoding="utf-8")
+            arguments = {**PROTOCOL_ARGS, "providers": [("claude-code-cli", "fixture")],
+                         "reasoning": None, "reasoning_effort": "low"}
+            result = preflight_run(**arguments, protocol_path=protocol,
+                                   output_dir=Path(temporary) / "out", before_tag=True)
+        names = {check["name"] for check in result["checks"] if check["ok"]}
+        self.assertLessEqual({"protocol_control:reasoning", "protocol_control:reasoning_effort"}, names)
+
+    def test_malformed_protocol_inputs_are_a_failed_check(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            protocol = _current_protocol(Path(temporary))
+            pinned = json.loads(protocol.read_text(encoding="utf-8"))
+            entry = {"path": pinned["inputs"][0]["path"], "sha256": ["x"]}
+            for inputs, expected in ((None, "protocol_inputs"), ("text", "protocol_inputs"),
+                                     ({}, "protocol_inputs"), ([entry], "protocol_corpus")):
+                with self.subTest(inputs=inputs):
+                    protocol.write_text(json.dumps({**pinned, "inputs": inputs}), encoding="utf-8")
+                    result = preflight_run(**PROTOCOL_ARGS, protocol_path=protocol,
+                                           output_dir=Path(temporary) / "out", before_tag=True)
+                    self.assertTrue(_failed(result)[expected])
+
     def test_hash_drift_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             protocol = json.loads(_current_protocol(Path(temporary)).read_text(encoding="utf-8"))
@@ -164,6 +216,24 @@ class OutputDirectoryPreflightTest(unittest.TestCase):
             result = self._development(Path(temporary))
             self.assertTrue(_failed(result)["output_dir"])
 
+    def test_resumed_final_run_is_checked_against_its_recorded_seed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            results = Path(temporary) / "results"
+            prompt = Path(temporary) / "prompt.md"
+            final: dict[str, Any] = dict(run_kind="final", source_tag="portfolio-v2-source",
+                                         prompt_versions={"first": prompt, "second": prompt})
+            with patch("evaluator.preflight.final_source_provenance", return_value=_final_provenance()):
+                first = self._development(Path(temporary), execution_seed=7, **final)
+                self.assertEqual(first["plan"]["execution_seed"], 7)
+                results.mkdir()
+                with patch("evaluator.preflight.validate_resume") as validate:
+                    (results / "manifest.json").write_text(json.dumps(
+                        {"run_status": "running", "completed_at": None, "execution_seed": 7}), encoding="utf-8")
+                    resumed = self._development(Path(temporary), resume=True, **final)
+        self.assertEqual(resumed["plan"]["execution_seed"], 7)
+        self.assertEqual(validate.call_args.args[1].execution_seed, 7)
+        self.assertNotIn("output_dir", _failed(resumed))
+
     def test_resume_requires_a_running_compatible_checkpoint(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             results = Path(temporary) / "results"
@@ -177,6 +247,23 @@ class OutputDirectoryPreflightTest(unittest.TestCase):
             result = self._development(Path(temporary), resume=True)
             self.assertIn("immutable fields differ", [c["detail"] for c in result["checks"]
                                                       if c["name"] == "output_dir"][0])
+
+    def test_resume_checks_the_saved_rows_as_the_run_does(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "results" / "manifest.json"
+            manifest.parent.mkdir()
+            running: dict[str, Any] = {"run_status": "running", "completed_at": None}
+            manifest.write_text(json.dumps(running), encoding="utf-8")
+            with patch("evaluator.preflight.validate_resume") as validate:
+                self._development(Path(temporary), resume=True)
+            running = {**validate.call_args.args[1].identity, **running, "observed_ceiling_cost_usd": 0.0}
+            for results, problem in (([], None), ([{"case_id": "other"}], "not an exact execution-plan prefix")):
+                with self.subTest(problem=problem):
+                    manifest.write_text(json.dumps({**running, "results": results}), encoding="utf-8")
+                    result = self._development(Path(temporary), resume=True)
+                    check = next(c for c in result["checks"] if c["name"] == "output_dir")
+                    self.assertEqual(check["ok"], problem is None, check["detail"])
+                    self.assertIn(problem or "", check["detail"])
 
 
 class PreflightCliTest(unittest.TestCase):

@@ -461,9 +461,11 @@ python3 -S -m evaluator preflight \
 For a final evaluation, replace the development snapshot with a newly frozen protocol matching current inputs and all requested controls.
 Do not reuse a historical protocol as a current-run template without updating its bindings.
 Preflight checks suite, prompts, corpora, configs, providers, models, trials, timeouts, controls, row counts, and cost authorization.
+When the protocol lists `inputs`, the `--corpus` file must be one of them.
 It checks protocol `status: frozen_for_run` and `authorization.authorized_at` for final execution.
 
 The output directory must be new, or contain a matching `running` checkpoint with `--resume`.
+A resumed final run without `--execution-seed` is checked against the seed in that checkpoint.
 Credential presence is reported but not required.
 Final checks require a clean source tree and matching tag.
 `--before-tag` permits a missing final tag as deferred while checking the plan as if that tag identified clean HEAD.
@@ -499,6 +501,8 @@ Interrupted components, overlap, duplicate rows, and missing rows are rejected.
 
 The ledger contains row identities and score primitives without generated prose.
 The public bundle contains redacted manifests with generations, adjudications, and reports.
+It holds adjudication counts, not the per-trial files, so `report` and `export-public-run` refuse a bundle.
+Run them on the original run directory.
 Provider request IDs are removed.
 Source tags and committed fixtures support independent aggregate recalculation and output-level scoring review.
 

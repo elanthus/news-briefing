@@ -13,8 +13,9 @@ HAIKU = "anthropic/claude-haiku-5.5"
 def temperature_check(providers: list[tuple[str, str]], pinned: float | None) -> dict[str, object]:
     checks = _Checks()
     _protocol_checks(checks, {"controls": {"temperature": pinned}}, providers=providers, prompt_versions={},
-                     suite_path=Path("suite"), trials=1, timeout=30, temperature=0.0, reasoning=None,
-                     run_kind="exploratory", execution_seed=None, cost_ceiling_usd=None)
+                     suite_path=Path("suite"), corpus_path=Path("corpus"), trials=1, timeout=30, temperature=0.0,
+                     reasoning=None, reasoning_effort=None, run_kind="exploratory", execution_seed=None,
+                     cost_ceiling_usd=None)
     return next(item for item in checks.items if item["name"] == "protocol_control:temperature")
 
 

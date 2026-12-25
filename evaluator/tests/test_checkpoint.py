@@ -44,6 +44,30 @@ class FailOnceAdapter(FakeAdapter):
 
 
 class CheckpointTest(unittest.TestCase):
+    def test_artifact_names_that_differ_only_by_case_are_rejected_before_calls(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            suite, prompt, output = _resume_fixture(Path(directory), case_count=1)
+            adapter = RecordingFakeAdapter("fixture")
+            with self.assertRaisesRegex(ValueError, "artifact directory names collide"):
+                run_evaluation([adapter], {"V1": prompt, "v1": prompt}, output,
+                               suite_path=suite, corpus_path=DEFAULT_CORPUS)
+            self.assertEqual(adapter.requests, [])
+            self.assertFalse(output.exists())
+
+    def test_manifest_records_absolute_suite_and_protocol_paths(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as directory:
+            root = Path(directory)
+            suite, prompt, output = _resume_fixture(root, case_count=1)
+            protocol = root / "protocol.json"
+            protocol.write_text("{}", encoding="utf-8")
+            run_evaluation([FakeAdapter("fixture")], {"v1": prompt}, output,
+                           suite_path=suite.relative_to(Path.cwd()),
+                           protocol_path=protocol.relative_to(Path.cwd()),
+                           corpus_path=DEFAULT_CORPUS)
+            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["suite"], str(suite.resolve()))
+            self.assertEqual(manifest["protocol"], str(protocol.resolve()))
+
     def test_markdown_checkpoint_is_rejected_before_provider_calls(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
@@ -87,10 +111,18 @@ class CheckpointTest(unittest.TestCase):
                     corpus_path=DEFAULT_CORPUS,
                     )
 
-            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            path = output / "manifest.json"
+            saved = path.read_text(encoding="utf-8")
+            manifest = json.loads(saved)
+            resumed = StructuredFakeAdapter("fixture")
+            manifest["results"][0]["status"] = ["completed"]
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid result status"):
+                run_evaluation([resumed], {"production": prompt}, output,
+                               suite_path=suite, corpus_path=DEFAULT_CORPUS, resume=True)
+            path.write_text(saved, encoding="utf-8")
             first_artifact = output / manifest["results"][0]["artifact_dir"]
             (first_artifact / "first-structured.json").unlink()
-            resumed = StructuredFakeAdapter("fixture")
             with self.assertRaisesRegex(ValueError, "missing artifact files"):
                 run_evaluation(
                     [resumed],

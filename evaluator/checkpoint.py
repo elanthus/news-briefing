@@ -386,6 +386,8 @@ def _validate_resume_row(
             + ", ".join(inconsistent)
         )
     status = row.get("status")
+    if not isinstance(status, str):
+        raise ValueError(f"cannot resume corrupt checkpoint: invalid result status {status!r}")
     if status in {"provider_error", "skipped_circuit_open"}:
         if (
             not isinstance(row.get("error"), dict)
@@ -425,7 +427,7 @@ def _validate_resume_row(
     )
 
 
-def _resume_state(
+def validate_resume(
     manifest: dict[str, Any],
     plan: EvaluationPlan,
     adapters: list[Adapter],
@@ -433,8 +435,8 @@ def _resume_state(
     run_kind: str,
     cost_ceiling_usd: float | None,
     cost_ceiling_provider: str | None,
-    checkpoint: Callable[[dict[str, Any], Path], dict[str, Any]],
-) -> RunState:
+) -> tuple[list[dict[str, Any]], CeilingCosts]:
+    """Check a saved checkpoint against its plan without changing either one."""
     _validate_resume_identity(manifest, plan.identity, run_kind)
     raw_results = manifest.get("results")
     if not isinstance(raw_results, list) or any(
@@ -465,11 +467,25 @@ def _resume_state(
         )
     for adapter in adapters:
         _reconstruct_failure_state(results, adapter.provider, adapter.model)
-    history = manifest.setdefault("resume_history", [])
-    if not isinstance(history, list):
+    if not isinstance(manifest.get("resume_history", []), list):
         raise ValueError("cannot resume corrupt checkpoint: resume_history must be a list")
-    history.append(datetime.now(UTC).isoformat())
-    state = RunState(manifest, results, observed)
+    return results, costs
+
+
+def _resume_state(
+    manifest: dict[str, Any],
+    plan: EvaluationPlan,
+    adapters: list[Adapter],
+    output_dir: Path,
+    run_kind: str,
+    cost_ceiling_usd: float | None,
+    cost_ceiling_provider: str | None,
+    checkpoint: Callable[[dict[str, Any], Path], dict[str, Any]],
+) -> RunState:
+    results, costs = validate_resume(
+        manifest, plan, adapters, output_dir, run_kind, cost_ceiling_usd, cost_ceiling_provider)
+    manifest.setdefault("resume_history", []).append(datetime.now(UTC).isoformat())
+    state = RunState(manifest, results, costs.observed_usd)
     _apply_ceiling_costs(state, costs)
     completed_report = None
     if len(results) == len(plan.planned_units):
@@ -524,8 +540,10 @@ def initialize_run(
         "ceiling_known_cost_calls": 0,
         "ceiling_unknown_cost_calls": 0,
         "ceiling_estimated_unknown_cost_usd": 0.0,
-        "suite": str(suite_path),
-        "protocol": str(protocol_path),
+        # A judge resolves a relative path against the run directory, so a path
+        # relative to this command's working directory would name another file.
+        "suite": str(suite_path.resolve()),
+        "protocol": str(protocol_path.resolve()),
         "grounding_measure": (
             "Deterministic proxy: topic has no citation, an ungrounded citation, "
             "or a figure/quotation/length heuristic. "

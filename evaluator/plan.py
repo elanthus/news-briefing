@@ -604,7 +604,8 @@ def _plan_units(
     artifact_dirs = [_safe_artifact_key(key) for key in planned_keys]
     if len(planned_keys) != len(set(planned_keys)):
         raise ValueError("planned provider/model/prompt/case/trial keys must be unique")
-    if len(artifact_dirs) != len(set(artifact_dirs)):
+    # Names that differ only by case are one directory on Windows and macOS.
+    if len(artifact_dirs) != len({name.casefold() for name in artifact_dirs}):
         raise ValueError("planned result artifact directory names collide after sanitization")
     return execution_plans, planned_units, planned_keys, artifact_dirs
 

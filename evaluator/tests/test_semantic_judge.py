@@ -13,7 +13,7 @@ from evaluator.adapters import (
 )
 from evaluator.plan import GENERATION_SUITE_SCHEMA_VERSION
 from evaluator.runner import DEFAULT_CORPUS, run_evaluation
-from evaluator.scoring import _semantic_adjudication_template
+from evaluator.scoring import _semantic_adjudication_template, apply_adjudications
 from evaluator.semantic_review import _judgment_prompt as _semantic_judgment_prompt
 from evaluator.semantic_review import _parse_judgment as _parse_semantic_judgment
 from evaluator.semantic_review import run_semantic_judging
@@ -120,6 +120,19 @@ class SemanticJudgeTest(unittest.TestCase):
             result = run_semantic_judging(root / "paired/manifest.json", judge, root / "assessment")
             self.assertEqual(judge.calls, 2)
             self.assertEqual(len(result["records"]), 2)
+
+    def test_a_lost_semantic_review_is_not_reported_as_zero_reviews(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest_path = self._minimal_run(Path(directory))
+            manifest = json.loads(manifest_path.read_bytes())
+            merged = json.loads(manifest_path.read_bytes())
+            apply_adjudications(merged, manifest_path.parent)
+            (manifest_path.parent / manifest["results"][0]["semantic_adjudication"]).unlink()
+            with self.assertRaisesRegex(ValueError, "adjudication file is missing"):
+                apply_adjudications(manifest, manifest_path.parent)
+            counted = json.dumps(merged)
+            apply_adjudications(merged, manifest_path.parent)
+            self.assertEqual(json.dumps(merged), counted)
 
     def test_fresh_directory_is_independent_and_preserves_prior_attribution(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

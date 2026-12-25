@@ -307,6 +307,25 @@ def _semantic_adjudication_template(
     return {"schema_version": 2, "judgments": judgments}
 
 
+def _adjudication(
+    artifact_root: Path, relative_path: str | None, counts_recorded: bool,
+) -> dict[str, Any] | None:
+    """Load a row's adjudication file, or return ``None`` to keep its recorded counts.
+
+    An exported bundle records each count but does not contain the file. A row
+    with neither has lost its review, which must not be reported as zero reviews.
+    """
+    if not relative_path:
+        return {}
+    path = artifact_root / relative_path
+    if path.exists():
+        payload: dict[str, Any] = _json(path)
+        return payload
+    if counts_recorded:
+        return None
+    raise ValueError(f"adjudication file is missing and the manifest records no counts: {path}")
+
+
 def apply_adjudications(manifest: dict[str, Any], artifact_root: Path) -> None:
     """Merge human or blinded-judge adjudications into a manifest."""
     for row in manifest["results"]:
@@ -314,35 +333,30 @@ def apply_adjudications(manifest: dict[str, Any], artifact_root: Path) -> None:
         if not isinstance(final, dict):
             continue
 
-        relative_path = row.get("grounding_adjudication")
-        reviewed = 0
-        errors = 0
-        if relative_path and (path := artifact_root / relative_path).exists():
-            payload = _json(path)
-            for topic in payload.get("topics", []):
-                label = topic.get("grounding_error")
-                if isinstance(label, bool):
-                    reviewed += 1
-                    errors += label
-        final["human_grounding_reviewed_topics"] = reviewed
-        final["human_grounding_error_topics"] = errors
+        # The runner writes zero semantic counts into a new row, so only the field
+        # that this function alone writes shows that reviews were merged before.
+        counts_recorded = "human_grounding_reviewed_topics" in final
+        payload = _adjudication(artifact_root, row.get("grounding_adjudication"), counts_recorded)
+        if payload is not None:
+            labels = [topic.get("grounding_error") for topic in payload.get("topics", [])]
+            final["human_grounding_reviewed_topics"] = sum(isinstance(label, bool) for label in labels)
+            final["human_grounding_error_topics"] = sum(label is True for label in labels)
 
-        semantic_path = row.get("semantic_adjudication")
-        semantic_total = 0
+        payload = _adjudication(artifact_root, row.get("semantic_adjudication"), counts_recorded)
+        if payload is None:
+            continue
+        judgments = payload.get("judgments", [])
+        semantic_total = len(judgments)
         semantic_reviewed = 0
         semantic_conveyed = 0
         semantic_unclear = 0
-        if semantic_path and (path := artifact_root / semantic_path).exists():
-            payload = _json(path)
-            judgments = payload.get("judgments", [])
-            semantic_total = len(judgments)
-            for judgment in judgments:
-                label = judgment.get("judgment")
-                if label in {"conveyed", "not_conveyed"}:
-                    semantic_reviewed += 1
-                    semantic_conveyed += label == "conveyed"
-                elif label == "unclear":
-                    semantic_unclear += 1
+        for judgment in judgments:
+            label = judgment.get("judgment")
+            if label in {"conveyed", "not_conveyed"}:
+                semantic_reviewed += 1
+                semantic_conveyed += label == "conveyed"
+            elif label == "unclear":
+                semantic_unclear += 1
         final["semantic_required_propositions"] = semantic_total
         final["semantic_reviewed_propositions"] = semantic_reviewed
         final["semantic_conveyed_propositions"] = semantic_conveyed
