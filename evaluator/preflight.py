@@ -61,7 +61,7 @@ def _protocol_checks(
     timeout: int,
     temperature: float | None,
     reasoning: str | None,
-    reasoning_effort: str | None,
+    reasoning_effort: str | list[str | None] | None,
     run_kind: str,
     execution_seed: int | None,
     cost_ceiling_usd: float | None,
@@ -128,8 +128,7 @@ def _protocol_checks(
             "trials_per_case": trials,
             "timeout_seconds": timeout,
             "temperature": sent.pop() if len(sent) == 1 else sorted(sent, key=repr),
-            # An effort implies enabled reasoning, as in the adapter.
-            "reasoning": "enabled" if reasoning is None and reasoning_effort is not None else reasoning,
+            "reasoning": reasoning,
             "reasoning_effort": reasoning_effort,
             "run_kind": run_kind,
             "execution_seed": execution_seed,
@@ -243,10 +242,16 @@ def preflight_run(
             if run_kind == "final" and execution_seed is None:
                 execution_seed = resume_manifest.get("execution_seed")
     if protocol is not None:
+        # The adapters decide the effort that a run uses: Codex always uses its own.
+        efforts: set[str | None] = {
+            adapter.generation_controls()["reasoning_effort"] for adapter in adapters} or {reasoning_effort}
         _protocol_checks(
             checks, protocol, providers=providers, prompt_versions=prompt_versions,
             suite_path=suite_path, corpus_path=corpus_path, trials=trials, timeout=timeout,
-            temperature=temperature, reasoning=reasoning, reasoning_effort=reasoning_effort,
+            temperature=temperature,
+            # An effort implies enabled reasoning, as in the adapter.
+            reasoning="enabled" if reasoning is None and reasoning_effort is not None else reasoning,
+            reasoning_effort=efforts.pop() if len(efforts) == 1 else sorted(efforts, key=repr),
             run_kind=run_kind, execution_seed=execution_seed,
             cost_ceiling_usd=cost_ceiling_usd,
         )

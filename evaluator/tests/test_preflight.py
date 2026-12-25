@@ -141,6 +141,8 @@ class FrozenProtocolPreflightTest(unittest.TestCase):
                 ({"reasoning": None}, set()),
                 ({"reasoning_effort": "high"}, {"protocol_control:reasoning_effort"}),
                 ({"corpus_path": other}, {"protocol_corpus"}),
+                # Codex ignores the option and always uses medium effort.
+                ({"providers": [("codex-cli", "fixture")]}, {"protocol_control:reasoning_effort"}),
             ):
                 with self.subTest(expected=expected):
                     result = preflight_run(
