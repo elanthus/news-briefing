@@ -95,6 +95,8 @@ If the watchdog cannot read every issue, it opens none of these issues.
 A historical single-day run does not regenerate other archive dates.
 The workflow captures one start timestamp.
 Today's corpus covers the exact preceding 24 hours and is fetched fresh.
+It replaces a corpus that an earlier run retained for today only when the new run publishes a page.
+Otherwise the earlier page stays with the corpus it used, and the unused corpus stays in the encrypted diagnostics.
 Earlier target dates use exact restored current-schema corpora.
 If a historical corpus is missing, the workflow skips that date. It does not reconstruct it from live feeds.
 
@@ -206,6 +208,8 @@ The site and `history.json` retain up to seven report dates.
 The builder removes the oldest entries only when more than seven exist. Date gaps do not remove history.
 
 When the matching private corpus is available, its report links to `manifests/<date>.json`.
+If two runs on one date both publish no page, the manifest describes the first run's corpus.
+If a rerun prepares a page but the site build or deployment then fails, the live page keeps the earlier content while the archive holds the rerun's corpus. A later build pairs them until the date is published again.
 Audit-manifest schema 1 records:
 
 - Corpus and item identities.
