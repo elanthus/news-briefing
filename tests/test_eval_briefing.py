@@ -191,6 +191,31 @@ class GroundingTest(unittest.TestCase):
                 findings = evaluate(CORPUS, f"{variant}\n\n{briefing()}")
                 self.assertNotIn("ungrounded_link", checks(findings, ERROR))
 
+    def test_word_characters_before_a_scheme_do_not_hide_a_destination(self):
+        for attack in (
+            "_https://evil.example/x_", "see_https://evil.example/x",
+            "1https://evil.example/x", "xhttps://evil.example/x", "_www.evil.example/x_",
+        ):
+            with self.subTest(attack=attack):
+                self.assertTrue(eval_briefing.output_urls(attack))
+                findings = evaluate(CORPUS, f"{attack}\n\n{briefing()}")
+                self.assertIn("ungrounded_link", checks(findings, ERROR))
+
+    def test_link_spelling_survives_every_reader_of_a_link(self):
+        for url in (
+            "https://en.wikipedia.org/wiki/Warner_Bros.", "https://ex.com/it's-here",
+            "https://ex.com/a)", "https://ex.com/a).", "https://ex.com/q?x=1;", "https://ex.com.",
+            'https://ex.com/say-"hi"', "https://ex.com/a b", "https://ex.com/a#b.",
+        ):
+            with self.subTest(url=url):
+                line = f"\U0001f517 {eval_briefing.link_spelling(url)}"
+                canonical = eval_briefing.corpus_schema.canonicalize_url(url)
+                self.assertEqual([found for found, _ in eval_briefing.output_urls(line)], [canonical])
+                parsed = parse_briefing(f"## US Politics\n\n**Topic** \u2014 Text.\n{line}\n")
+                self.assertEqual(parsed["US Politics"]["links"], [canonical])
+        for url in ("https://ex.com/a_(b)", "https://ex.com/a?b=c&d=e", "https://ex.com/a%2Eb"):
+            self.assertEqual(eval_briefing.link_spelling(url), url)
+
     def test_source_directives_in_prose_are_not_destinations(self):
         for prose in (
             "Linters now honor //nolint comments.",
@@ -1268,6 +1293,26 @@ class ClaimGroundingTest(unittest.TestCase):
         evidence = corpus_evidence(CORPUS)
         hn = CORPUS["categories"]["dev_community"][0]
         self.assertEqual(evidence[hn["url"]], evidence[hn["discussion"]])
+
+
+    def test_a_title_only_copy_does_not_replace_the_full_evidence(self):
+        full = {"title": "Site opens", "summary": "A site opens in Ohio.", "url": "https://ex.com/s"}
+        copy = {"title": "Site opens", "url": "https://ex.com/s?utm_source=hn",
+                "discussion": "https://news.ycombinator.com/item?id=9"}
+        renamed = {**copy, "title": "Ohio gets a site"}
+        text = "Site opens A site opens in Ohio."
+        for name, items, expected in (
+            ("copy last", [full, copy], text),
+            ("copy first", [copy, full], text),
+            ("other title", [full, renamed], f"{text} Ohio gets a site"),
+        ):
+            with self.subTest(name=name):
+                evidence = eval_briefing.corpus_evidence(
+                    {"categories": {str(n): [item] for n, item in enumerate(items)}})
+                self.assertEqual(evidence, {
+                    "https://ex.com/s": expected,
+                    "https://news.ycombinator.com/item?id=9": expected,
+                })
 
 
 class CommittedFixtureTest(unittest.TestCase):

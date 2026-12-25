@@ -160,6 +160,22 @@ def valid_category_name(value: Any) -> bool:
     return isinstance(value, str) and CATEGORY_NAME.fullmatch(value) is not None
 
 
+# A link in running text cannot end in sentence punctuation or contain a quote,
+# so a renderer percent-encodes those characters (``eval_briefing.link_spelling``).
+# Both spellings name one path, and so does whitespace, a double quote, or an
+# angle bracket, which a browser always encodes. Paths need this mapping; a query
+# is decoded and encoded again below.
+_PATH_ESCAPES_DECODED = re.compile(r"%(?:27|28|29|2C|2E|3B)", re.IGNORECASE)
+_PATH_CHARACTERS_ENCODED = re.compile(r"[\s\"<>]")
+
+
+def _canonical_path(path: str) -> str:
+    decoded = _PATH_ESCAPES_DECODED.sub(
+        lambda match: chr(int(match.group()[1:], 16)), path)
+    return _PATH_CHARACTERS_ENCODED.sub(
+        lambda match: urllib.parse.quote(match.group()), decoded)
+
+
 def canonicalize_url(url: str | None) -> str:
     """Normalize a URL for comparison while preserving meaningful parameters.
 
@@ -185,7 +201,7 @@ def canonicalize_url(url: str | None) -> str:
         for key, value in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
         if not key.lower().startswith("utm_") and key.lower() not in TRACKING_QUERY_KEYS
     )
-    path = parts.path.rstrip("/") or "/"
+    path = _canonical_path(parts.path).rstrip("/") or "/"
     return urllib.parse.urlunsplit((
         parts.scheme.lower(),
         parts.netloc.lower(),

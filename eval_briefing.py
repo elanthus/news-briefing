@@ -36,6 +36,7 @@ import json
 import re
 import sys
 import unicodedata
+import urllib.parse
 from collections.abc import Iterator
 from decimal import Decimal, InvalidOperation
 from typing import Any, NamedTuple
@@ -129,7 +130,10 @@ _LINK = re.compile(r"🔗\s*(?:HN:\s*)?(?P<url>\S+)")
 # text first: unescaping the whole document alone would corrupt legitimate bare
 # query parameters such as ``&copy=1``. A second, masked/unescaped pass catches
 # entity-encoded schemes without reinterpreting URLs already found in raw text.
-_HTTP_URL = re.compile(r"\bhttps?://[^\s<>\"']+", re.IGNORECASE)
+# No word boundary is required before the scheme: Markdown emphasis such as
+# ``_https://host_`` puts a word character there, and a reader's client can still
+# turn the text into a link.
+_HTTP_URL = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 _PROTOCOL_RELATIVE_URL = re.compile(r"(?<![:/])//[^\s<>\"']+")
 # A source directive, such as ``//nolint:errcheck`` or ``//go:build``, or a doc
 # comment marker (``///``, ``//!``) named in prose. Every character is
@@ -143,7 +147,7 @@ _SOURCE_DIRECTIVE = re.compile(
     r"(?=[.,;:!?)`]*(?:\s|$))"
 )
 _TAG_START = re.compile(r"<[A-Za-z/!?]")
-_WWW_URL = re.compile(r"(?<![\w@/.-])www\.[^\s<>\"']+", re.IGNORECASE)
+_WWW_URL = re.compile(r"(?<![^\W_])(?<![@/.-])www\.[^\s<>\"']+", re.IGNORECASE)
 # These three cover every form the site renderer turns into a link: the
 # renderer only links http(s) URLs (build_site.py overrides markdown-it's
 # validateLink, so autolinked schemes like <ftp://…> or <mailto:…> render
@@ -170,6 +174,31 @@ def _clean_link_url(value: str) -> str:
     while url.endswith(")") and url.count(")") > url.count("("):
         url = url[:-1].rstrip(".,;")
     return url
+
+
+_LINK_BREAKING_CHARACTER = re.compile(r"[\s<>\"']")
+
+
+def link_spelling(url: str) -> str:
+    """Spell a code-owned URL so every link reader recovers the whole of it.
+
+    The destination grammar above stops at whitespace, quotes, and angle
+    brackets, and drops trailing sentence punctuation. A stored URL can hold any
+    of these, as in ``/wiki/Warner_Bros.``, so the renderer percent-encodes them.
+    ``corpus_schema.canonicalize_url`` maps both spellings to one identity.
+    """
+    spelled = _LINK_BREAKING_CHARACTER.sub(
+        lambda match: urllib.parse.quote(match.group()), url.strip())
+    if _clean_link_url(spelled) == spelled:
+        return spelled
+    try:
+        parts = urllib.parse.urlsplit(spelled)
+    except ValueError:
+        return spelled
+    if not (parts.path or parts.query or parts.fragment):
+        # The punctuation belongs to the host name, which cannot be encoded.
+        return f"{spelled}/"
+    return f"{spelled[:-1]}%{ord(spelled[-1]):02X}"
 
 
 def remove_backslash_escapes(text: str) -> str:
@@ -1056,24 +1085,52 @@ def _figure_tokens_for_match(text: str, match: re.Match[str]) -> set[str]:
     return {token for token in tokens if token}
 
 
+def corpus_items_by_url(corpus: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Canonical URL -> every corpus item that URL cites, in corpus order.
+
+    Several categories can hold one article, and the copies differ: a Hacker
+    News item often has no summary. A discussion URL also lists the items of its
+    article, so both URLs of one item give the same evidence.
+    """
+    cited: dict[str, list[dict[str, Any]]] = {}
+    articles: dict[str, list[str]] = {}
+    for items in corpus.get("categories", {}).values():
+        for item in items:
+            urls = list(dict.fromkeys(
+                corpus_schema.canonicalize_url(value)
+                for key in ("url", "discussion")
+                if (value := (item.get(key) or "").strip())
+            ))
+            for url in urls:
+                cited.setdefault(url, []).append(item)
+            if len(urls) == 2:
+                articles.setdefault(urls[1], []).append(urls[0])
+    merged = dict(cited)
+    for discussion, urls in articles.items():
+        unique = {id(item): item for url in (*urls, discussion) for item in cited[url]}
+        merged[discussion] = list(unique.values())
+    return merged
+
+
 def corpus_evidence(corpus: dict[str, Any]) -> dict[str, str]:
     """Cited URL -> the text the briefing is entitled to draw claims from.
 
     That is the item's title and summary, and nothing else. Notably it is not
     the article: the fetcher stores a truncated feed blurb, so this is the
     ceiling on what any claim about the story can be grounded in.
+
+    The keys are canonical because the briefing's links are: a citation that
+    differs cosmetically must still find its evidence, or the claim checks
+    silently skip the topic. When several items share a URL, their distinct
+    texts are joined. A text that another one contains is not counted again.
     """
     evidence = {}
-    for items in corpus.get("categories", {}).values():
-        for item in items:
-            support = f"{item.get('title', '')} {item.get('summary', '')}".strip()
-            for key in ("url", "discussion"):
-                url = (item.get(key) or "").strip()
-                if url:
-                    # Canonical, because the briefing's links are: a citation
-                    # that differs cosmetically must still find its evidence,
-                    # or the claim checks silently skip the topic.
-                    evidence[corpus_schema.canonicalize_url(url)] = support
+    for url, items in corpus_items_by_url(corpus).items():
+        texts = list(dict.fromkeys(
+            f"{item.get('title', '')} {item.get('summary', '')}".strip() for item in items))
+        evidence[url] = " ".join(
+            text for text in texts
+            if not any(text != other and text in other for other in texts))
     return evidence
 
 

@@ -1176,6 +1176,13 @@ class BuildSiteTests(unittest.TestCase):
             self.assertIn("duplicate", report)
             self.assertIn("r/cursor", report)
 
+    def test_a_stored_url_that_ends_in_punctuation_keeps_its_destination(self) -> None:
+        for stored in ("https://ex.com/wiki/Warner_Bros.", "https://ex.com/it's-here", "https://ex.com/a)"):
+            with self.subTest(stored=stored):
+                spelled = eval_briefing.link_spelling(stored)
+                rendered = _render_markdown(f"\U0001f517 {spelled}")
+                self.assertIn(f'<a href="{spelled}">', rendered)
+
     def test_report_page_keeps_provenance_line_in_operator_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

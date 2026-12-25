@@ -1282,6 +1282,47 @@ class BriefingOutputTests(unittest.TestCase):
             finding.check for finding in eval_briefing.evaluate(corpus, rendered, config)
         })
 
+    def test_a_title_only_copy_does_not_replace_a_supported_summary(self):
+        corpus, config, _projected, output = fixture_contract()
+        first = config.sections[0]
+        path = ("sections", first.name, "topics")
+        ref = output[path[0]][path[1]][path[2]][0]["citation_refs"][0]
+        url = _projected.citations[ref].article_url
+        item = next(i for items in corpus["categories"].values() for i in items if i["url"] == url)
+        item.update(title="Site opens", summary="A site opens in Ohio next year. " * 4)
+        corpus["categories"]["dev_community"].append({
+            "title": "Site opens", "url": url, "published": item["published"], "source": "Hacker News"})
+        citations = project_corpus(corpus).citations
+        ref = next(r for r, c in citations.items()
+                   if c.article_url == url and c.category in first.corpus_categories)
+        summary = " ".join(item["summary"].split())
+        output["sections"][first.name]["topics"][0].update(citation_refs=[ref], summary=summary)
+
+        excerpts = corpus_excerpts(corpus)
+        repaired, actions = repair_structural_output(
+            {**output, "sections": {**{name: {"topics": []} for name in output["sections"]},
+                                    first.name: {"topics": output["sections"][first.name]["topics"][:1]}},
+             "excluded_topics": {name: [] for name in output["excluded_topics"]}},
+            config, citations, evidence=eval_briefing.corpus_evidence(corpus), excerpts=excerpts,
+        )
+
+        self.assertEqual(actions, [])
+        self.assertEqual(repaired["sections"][first.name]["topics"][0]["summary"], summary)
+        self.assertEqual(excerpts[corpus_schema.canonicalize_url(url)], f"Site opens · {summary}")
+
+    def test_stored_urls_that_end_in_punctuation_stay_grounded(self):
+        corpus, config, projected, output = fixture_contract()
+        ref = output["sections"][config.sections[0].name]["topics"][0]["citation_refs"][0]
+        url = projected.citations[ref].article_url
+        for stored in ("https://ex.com/wiki/Warner_Bros.", "https://ex.com/it's-here",
+                       "https://ex.com/a)", "https://ex.com/q?x=1;"):
+            with self.subTest(stored=stored):
+                changed = json.loads(json.dumps(corpus).replace(json.dumps(url), json.dumps(stored)))
+                citations = project_corpus(changed).citations
+                rendered = render_briefing(output, changed, config, citations)
+                self.assertNotIn("ungrounded_link", {
+                    finding.check for finding in eval_briefing.evaluate(changed, rendered, config)})
+
     def test_excerpt_uses_each_evidence_text_once(self):
         corpus = {"categories": {"news": [
             {"title": "AI wins", "summary": "", "url": "https://ex.com/a"},
