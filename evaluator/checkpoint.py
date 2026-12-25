@@ -386,6 +386,8 @@ def _validate_resume_row(
             + ", ".join(inconsistent)
         )
     status = row.get("status")
+    if not isinstance(status, str):
+        raise ValueError(f"cannot resume corrupt checkpoint: invalid result status {status!r}")
     if status in {"provider_error", "skipped_circuit_open"}:
         if (
             not isinstance(row.get("error"), dict)

@@ -249,8 +249,9 @@ def preflight_run(
             checks, protocol, providers=providers, prompt_versions=prompt_versions,
             suite_path=suite_path, corpus_path=corpus_path, trials=trials, timeout=timeout,
             temperature=temperature,
-            # An effort implies enabled reasoning, as in the adapter.
-            reasoning="enabled" if reasoning is None and reasoning_effort is not None else reasoning,
+            # For OpenRouter, an effort implies enabled reasoning. The other providers ignore it.
+            reasoning=("enabled" if reasoning is None and reasoning_effort is not None
+                       and any(provider == "openrouter" for provider, _ in providers) else reasoning),
             reasoning_effort=efforts.pop() if len(efforts) == 1 else sorted(efforts, key=repr),
             run_kind=run_kind, execution_seed=execution_seed,
             cost_ceiling_usd=cost_ceiling_usd,

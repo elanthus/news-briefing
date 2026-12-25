@@ -152,6 +152,19 @@ class FrozenProtocolPreflightTest(unittest.TestCase):
                         "protocol_control:reasoning", "protocol_control:reasoning_effort", "protocol_corpus"}}
                     self.assertEqual(failed, expected)
 
+    def test_a_claude_run_matches_a_protocol_without_reasoning_controls(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            protocol = _current_protocol(Path(temporary))
+            pinned = json.loads(protocol.read_text(encoding="utf-8"))
+            pinned["controls"].update(reasoning=None, reasoning_effort=None)
+            protocol.write_text(json.dumps(pinned), encoding="utf-8")
+            arguments = {**PROTOCOL_ARGS, "providers": [("claude-code-cli", "fixture")],
+                         "reasoning": None, "reasoning_effort": "low"}
+            result = preflight_run(**arguments, protocol_path=protocol,
+                                   output_dir=Path(temporary) / "out", before_tag=True)
+        names = {check["name"] for check in result["checks"] if check["ok"]}
+        self.assertLessEqual({"protocol_control:reasoning", "protocol_control:reasoning_effort"}, names)
+
     def test_malformed_protocol_inputs_are_a_failed_check(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             protocol = _current_protocol(Path(temporary))

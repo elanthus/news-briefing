@@ -111,10 +111,18 @@ class CheckpointTest(unittest.TestCase):
                     corpus_path=DEFAULT_CORPUS,
                     )
 
-            manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+            path = output / "manifest.json"
+            saved = path.read_text(encoding="utf-8")
+            manifest = json.loads(saved)
+            resumed = StructuredFakeAdapter("fixture")
+            manifest["results"][0]["status"] = ["completed"]
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid result status"):
+                run_evaluation([resumed], {"production": prompt}, output,
+                               suite_path=suite, corpus_path=DEFAULT_CORPUS, resume=True)
+            path.write_text(saved, encoding="utf-8")
             first_artifact = output / manifest["results"][0]["artifact_dir"]
             (first_artifact / "first-structured.json").unlink()
-            resumed = StructuredFakeAdapter("fixture")
             with self.assertRaisesRegex(ValueError, "missing artifact files"):
                 run_evaluation(
                     [resumed],
