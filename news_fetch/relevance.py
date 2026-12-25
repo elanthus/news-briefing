@@ -9,7 +9,7 @@ from news_fetch.model import Item
 # Model families whose version number is written as part of the word. Each
 # pattern consumes the attached suffix, so the closing word boundary of the
 # filters below also accepts names such as GPT-4o, Llama4, and Qwen3.
-_MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
+_MODEL_NAMES = r"gpts?|gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 
 # The Verge, Ars Technica, and Wired feeds cover all of technology (and
 # sometimes shopping/entertainment), the GitHub Changelog covers the whole
@@ -19,15 +19,15 @@ _MODEL_NAMES = r"gpt[-\u2011]?\d\w*|gpt-oss\w*|llama(?:\d\w*)?|qwen(?:\d\w*)?"
 # cuts obvious corpus noise before it consumes model context without
 # pretending that a keyword filter can rank importance.
 AI_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|machine learning|deep learning|llm|"
-    r"language model|neural|openai|anthropic|claude|chatgpt|gemini|"
-    r"deepmind|mistral|xai|grok|copilot|codex|cursor|agentic|ai agent|"
+    r"\b(?:ais?|artificial intelligence|machine learning|deep learning|llms?|"
+    r"language models?|chatbots?|neural|openai|anthropic|claude|chatgpt|gemini|"
+    r"deepmind|mistral|xai|grok|copilots?|codex|cursor|agentic|ai agents?|"
     + _MODEL_NAMES + r"|"
-    r"model training|model inference|prompt injection|"
+    r"model training|model inference|prompt injections?|"
     # Infrastructure and autonomy are AI topics even when a feed item does not
     # contain the literal term "AI".
     r"data ?cent(?:er|re)s?|gpus?|tpus?|nvidia|semiconductors?|compute|"
-    r"inference|training run|self-driving|autonomous|robotaxis?|robotics?|"
+    r"inference|training runs?|self-driving|autonomous|robotaxis?|robotics?|"
     r"algorithmic|facial recognition|surveillance|agi|superintelligence)\b",
     re.IGNORECASE,
 )
@@ -44,13 +44,14 @@ COMMERCE_NOISE = re.compile(
     re.IGNORECASE,
 )
 DEV_TOOL_RELEVANCE = re.compile(
-    r"\b(?:ai|copilot|agent|coding agent|model|mcp|llm|prompt)\b",
+    r"\b(?:ais?|copilots?|agents?|models?|mcps?|llms?|prompts?)\b",
     re.IGNORECASE,
 )
+# "code" stays singular: "codes" is mostly QR, tax, and error codes.
 HN_RELEVANCE = re.compile(
-    r"\b(?:ai|artificial intelligence|llm|model|openai|anthropic|claude|"
-    r"chatgpt|gemini|copilot|codex|cursor|agent|mcp|prompt|code|"
-    r"coding|programmer|software|developer|" + _MODEL_NAMES + r")\b",
+    r"\b(?:ais?|artificial intelligence|llms?|models?|openai|anthropic|claude|"
+    r"chatgpt|chatbots?|gemini|copilots?|codex|cursor|agents?|mcps?|prompts?|code|"
+    r"coding|programmers?|software|developers?|" + _MODEL_NAMES + r")\b",
     re.IGNORECASE,
 )
 SOURCE_RELEVANCE_FILTERS = {
