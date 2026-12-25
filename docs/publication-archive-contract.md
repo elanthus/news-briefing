@@ -209,6 +209,7 @@ The builder removes the oldest entries only when more than seven exist. Date gap
 
 When the matching private corpus is available, its report links to `manifests/<date>.json`.
 If two runs on one date both publish no page, the manifest describes the first run's corpus.
+If a rerun prepares a page but the site build or deployment then fails, the live page keeps the earlier content while the archive holds the rerun's corpus. A later build pairs them until the date is published again.
 Audit-manifest schema 1 records:
 
 - Corpus and item identities.

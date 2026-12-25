@@ -183,14 +183,17 @@ def generate_reports(
     for value in report_dates:
         report_date = value.isoformat()
         retained = root / "corpora" / f"{report_date}.json"
-        # Today's corpus stays apart from the retained one until its run
+        # A rerun's corpus stays apart from the retained one until its run
         # publishes. Otherwise a failed rerun would leave the earlier page beside
-        # an audit manifest built from a corpus that page never used.
-        corpus = root / "runs" / "fetched" / retained.name if value == today else retained
+        # an audit manifest built from a corpus that page never used. The first
+        # corpus of a date is retained at once, so an interrupted run keeps it.
+        staged = value == today and retained.is_file()
+        corpus = root / "runs" / "fetched" / retained.name if staged else retained
         record_path = root / "briefing-history" / f"{report_date}.json"
         run_dir = root / "runs" / report_date
         report = root / "reports" / f"{report_date}.md"
         corpus_ready = False
+        generated_page = False
         if value == today:
             corpus.parent.mkdir(parents=True, exist_ok=True)
             fetched = _invoke([
@@ -237,7 +240,8 @@ def generate_reports(
                 "--max-tokens", "100000",
                 "--generation-budget", str(budget_path),
             ], runner)
-            if generated.returncode != 0:
+            generated_page = generated.returncode == 0
+            if not generated_page:
                 unsuccessful.append(report_date)
                 print(
                     f"::warning::All briefing models failed for {report_date}; "
@@ -263,10 +267,10 @@ def generate_reports(
         if prepared.returncode != 0:
             unsuccessful.append(report_date)
             print(f"::warning::Publication preparation failed for {report_date}")
-        if corpus != retained and corpus_ready and corpus.is_file():
-            published = prepared.returncode == 0 and _published_page(record_path)
-            if published or not retained.is_file():
-                retained.parent.mkdir(parents=True, exist_ok=True)
+        if staged and corpus_ready and corpus.is_file():
+            # The run directory can hold an earlier run's page, so this run must
+            # also have generated one.
+            if generated_page and prepared.returncode == 0 and _published_page(record_path):
                 corpus.replace(retained)
             else:
                 print(f"Keeping the earlier corpus for {report_date}: this run published no page")
