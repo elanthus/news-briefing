@@ -228,7 +228,7 @@ Initial/confirmation review and follow-up each have a USD 0.10 estimated guard.
 Repair generation stops before another call when reported repair spend reaches USD 0.10.
 Token limits bound individual calls, but these controls are not a strict combined billing cap.
 
-Missing cost stops further calls. Failed calls retain unknown billing.
+Missing cost stops further calls. A failed call retains unknown billing unless the provider reported its cost.
 Returned results remain available when a later call fails.
 The audit adds known review and repair costs and counts unknown-cost calls.
 
@@ -315,6 +315,7 @@ It contains source correspondence, outcomes, gaps, and the random seed.
 
 The [independent-production protocol](../evaluator/protocols/independent-production-2026-10-02.json) defines partitioning and blinding.
 Every verified changed slot, applied or withheld, appears as a pair in both packets.
+A repair that returned the original text has no second version to compare. Its slot is left out, counted in the command output, and listed in the private key under `identical_pairs_omitted`.
 Each reviewer receives independently shuffled records and pair sides.
 Each side contains generated prose and its own frozen titles, excerpts, outlet names, and publication dates.
 Packets omit model/provider metadata, scores, labels, outcomes, paths, original-side markers, and seeds.

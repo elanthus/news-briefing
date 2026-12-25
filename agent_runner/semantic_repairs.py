@@ -329,6 +329,10 @@ class RepairProvider:
         except (ValueError, OSError, ProviderError, KeyError, TypeError, RecursionError, OverflowError) as exc:
             call.update(status="failed_billing_unknown", failure_reason=(
                 "provider_failure" if isinstance(exc, ProviderError) else "invalid_candidate"))
+            if isinstance(exc, ProviderError) and exc.cost_usd is not None:
+                # A truncated or empty answer can still report what it cost.
+                call.update(status="failed", cost_usd=exc.cost_usd,
+                            input_tokens=exc.input_tokens, output_tokens=exc.output_tokens)
             if isinstance(self.delegate, UnavailableProducer):
                 # Nothing was sent, so the cost is known to be zero.
                 call.update(status="not_sent", cost_usd=0)

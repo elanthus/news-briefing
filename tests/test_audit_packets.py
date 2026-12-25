@@ -10,6 +10,7 @@ from agent_runner.audit_metrics import flagged
 from agent_runner.audit_packets import control_order
 from agent_runner.audit_packets import export_packets as export_daily_packets
 from agent_runner.jev_review import load_verified_run
+from agent_runner.models import ModelResponse
 from agent_runner.positions import StoryPosition
 from agent_runner.semantic_repairs import daily_semantic_review
 from tests.test_briefing_output import fixture_contract
@@ -48,7 +49,8 @@ class AuditPacketTests(unittest.TestCase):
             frame.mkdir()
             day, run, audit = self.make_day(frame, split=True)
             result = export_packets(frame, root / 'packets', root / 'private/key.json', seed=11)
-            self.assertEqual(result, {'pairs': 2, 'controls': 3, 'primary_items': 5, 'double_items': 3})
+            self.assertEqual(result, {'pairs': 2, 'identical_pairs_omitted': 0, 'controls': 3,
+                                      'primary_items': 5, 'double_items': 3})
             key = json.loads((root / 'private/key.json').read_text(encoding="utf-8"))
             if os.name == "posix":
                 self.assertEqual((root / 'private/key.json').stat().st_mode & 0o777, 0o600)
@@ -100,6 +102,38 @@ class AuditPacketTests(unittest.TestCase):
             self.assertEqual([m['position'] for m in second_controls], [ordered[0]['position']])
             self.assertEqual({p.name for p in (root / 'packets').iterdir()},
                              {'reviewer-primary.json', 'reviewer-double.json'})
+
+    def test_a_repair_that_repeats_the_original_text_is_omitted_and_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            frame = root / 'days'
+            frame.mkdir()
+            day = frame / '2026-08-11'
+            day.mkdir()
+
+            def complete_prose():
+                corpus, config, projected, output = dated_fixture(day.name)
+                for section in output['sections'].values():
+                    for topic in section['topics']:
+                        topic['summary'] = 'Officials described the plan.'
+                return corpus, config, projected, output
+
+            with patch('tests.test_semantic_repairs.fixture_contract', side_effect=complete_prose):
+                run, headline = make_run(day)
+                original = next(t for t in load_verified_run(run).topics if t['headline'] == headline)
+
+                class Repeat(PatchProvider):
+                    def generate(self, request):
+                        return ModelResponse('', {key: {'summary': original['prose']}
+                                                  for key in request.output_schema['properties']},
+                                             1, cost_usd=0.00001)
+
+                daily_semantic_review(run, day / 'review', judge=Judge(headline), repair_provider=Repeat())
+            result = export_packets(frame, root / 'packets', root / 'key.json', seed=1)
+            self.assertEqual((result['pairs'], result['identical_pairs_omitted']), (0, 1))
+            key = json.loads((root / 'key.json').read_text(encoding='utf-8'))
+            self.assertEqual([(r['report_date'], r['position']) for r in key['identical_pairs_omitted']],
+                             [('2026-08-11', original['position'])])
 
     def test_partial_days_do_not_supply_unflagged_controls_and_tampering_aborts(self):
         with tempfile.TemporaryDirectory() as directory:

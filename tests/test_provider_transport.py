@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from unittest.mock import patch
 
+from agent_runner.decisions import DecisionsClient
 from agent_runner.http_transport import ResponseLimitError, bounded_request
 from agent_runner.models import GenerationRequest, ProviderError
 from agent_runner.providers import OpenRouterProvider, _post_chat_completion, open_validated_url
@@ -173,6 +174,40 @@ class ProviderDeadlineTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 thread.join()
+
+    def test_a_body_shorter_than_its_declared_length_is_an_ambiguous_failure(self):
+        received = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                received.append(self.path)
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", "500")
+                self.end_headers()
+                self.wfile.write(b'{"choices":[')
+
+            def log_message(self, *_args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with self.assertRaises(ProviderError) as caught:
+                _post_chat_completion("provider", url, {}, b"{}", timeout=5)
+            self.assertTrue(caught.exception.ambiguous_completion)
+            with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test"}), patch(
+                "agent_runner.decisions.ENDPOINT", url
+            ), self.assertRaises(ProviderError) as caught:
+                DecisionsClient().evaluate({}, {"q": {"type": "noul"}}, timeout=5)
+            self.assertTrue(caught.exception.ambiguous_completion)
+            self.assertEqual(received, ["/", "/"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
     def test_delayed_dns_cannot_transmit_after_deadline(self):
         received = threading.Event()

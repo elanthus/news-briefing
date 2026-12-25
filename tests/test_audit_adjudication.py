@@ -77,6 +77,14 @@ class AdjudicationTests(unittest.TestCase):
         # The pair differs only on readability, which is not material; the control differs on support.
         self.assertEqual(result['items_with_material_disagreement'], 1)
 
+    def test_identical_versions_keep_one_label_each(self):
+        first, second = packets()
+        first['items'][0]['versions'] = second['items'][1]['versions'] = [PAIR_A, PAIR_A]
+        result = compare(first, labels_first(), second, labels_second())
+        row = next(row for row in result['rows'] if len(row['order']) == 2)
+        self.assertEqual(row['order'], [0, 1])
+        self.assertEqual(row['labels_second']['support'], ['unsupported', 'supported'])
+
     def test_export_is_blinded_random_per_item_and_validates_decisions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

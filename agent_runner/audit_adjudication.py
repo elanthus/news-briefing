@@ -71,8 +71,13 @@ def shared_items(first: dict[str, Any], second: dict[str, Any]) -> Shared:
         other = by_key.get(_item_key(item))
         if other is None:
             continue
-        other_keys = [_version_key(v) for v in other["versions"]]
-        order = [other_keys.index(_version_key(v)) for v in item["versions"]]
+        remaining = list(enumerate(_version_key(v) for v in other["versions"]))
+        order = []
+        for version in item["versions"]:
+            # Each version is used once, so identical versions still give a permutation.
+            match = next(pair for pair in remaining if pair[1] == _version_key(version))
+            remaining.remove(match)
+            order.append(match[0])
         matched.append((item, other, order))
     return matched
 
