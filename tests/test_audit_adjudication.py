@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from agent_runner.audit_adjudication import (
     adjudicated_outcomes,
@@ -306,6 +307,28 @@ class OutcomesTests(unittest.TestCase):
                         'favorable': 'all_relevant', 'count': 1, 'of': 1, 'unresolved': 0,
                         'labels': {'all_relevant': 1}})
                     self.assertEqual(set(split[side]), {'support', 'citations', 'readability'})
+
+    def test_identical_versions_accept_either_side_order(self):
+        first, second = packets()
+        first['items'][0]['versions'] = second['items'][1]['versions'] = [PAIR_A, PAIR_A]
+        with tempfile.TemporaryDirectory() as directory, \
+                patch('tests.test_audit_adjudication.packets', return_value=(first, second)):
+            root = Path(directory)
+            paths = exported(root, labels_second_disputed_pair())
+            packet = json.loads(paths['adj'].read_text(encoding="utf-8"))
+            decisions = decide(packet, {
+                (d['question'], d['version']): {'support': 'supported', 'citations': 'all_relevant',
+                                                'readability': 'readable', 'meaning_preservation': 'preserved'}[
+                                                    d['question']]
+                for item in packet['items'] for d in item['disagreements']})
+            for second_sides in (['original', 'repaired'], ['repaired', 'original']):
+                key = root / 'identical-key.json'
+                key.write_text(json.dumps({'schema_version': 1, 'protocol_id': PROTOCOL_ID, 'mapping': [
+                    {'packet_id': 'r1-00001', 'kind': 'pair', 'sides': ['original', 'repaired']},
+                    {'packet_id': 'r2-00002', 'kind': 'pair', 'sides': second_sides}]}))
+                with self.subTest(second_sides=second_sides):
+                    split = run_outcomes(paths, decisions, correspondence_path=key)['outcomes']['pairs_by_side']
+                    self.assertEqual([split[side]['support']['of'] for side in ('original', 'repaired')], [1, 1])
 
     def test_packet_correspondence_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:

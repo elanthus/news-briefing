@@ -391,7 +391,9 @@ def _pairs_by_side(rows: list[dict[str, Any]], finals: list[tuple[bool, Final]],
                     or sides not in (["original", "repaired"], ["repaired", "original"])):
                 raise ValueError("each shared pair must map to exactly one original and one repaired side")
             orders.append(sides)
-        if orders[0] != [orders[1][index] for index in row["order"]]:
+        versions = row["first"]["versions"]
+        # Identical versions fit either side, so their order cannot disagree.
+        if versions[0] != versions[1] and orders[0] != [orders[1][index] for index in row["order"]]:
             raise ValueError("packet correspondence sides disagree after version alignment")
         for index, side in enumerate(orders[0]):
             grouped[side].append((True, {q: [final[q][index]] for q in PER_VERSION}))

@@ -549,6 +549,18 @@ class JevReviewTests(unittest.TestCase):
             self.assertEqual(before, {p.name: p.read_bytes() for p in run.iterdir() if p.is_file()})
             opened.assert_called_once()
 
+    def test_a_failed_review_call_keeps_its_reported_cost(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = self.make_run(root)
+            error = ProviderError("invalid usage", transient=False, cost_usd=0.03, input_tokens=9)
+            with patch.dict(os.environ, {"OPENROUTER_API_KEY": "secret"}), patch(
+                "agent_runner.decisions.DecisionsClient.evaluate", side_effect=error):
+                report = review_run(run, root / "review")
+            self.assertEqual((report["status"], report["stop_code"]), ("failed", "provider_failure"))
+            self.assertEqual((report["calls"][0]["status"], report["calls"][0]["input_tokens"]), ("failed", 9))
+            self.assertEqual((report["reported_cost_usd"], report["unknown_cost_calls"]), (0.03, 0))
+
     def test_daily_repair_exception_preserves_ready_exit_and_logs_only_type(self):
         import run_daily_briefing
 
