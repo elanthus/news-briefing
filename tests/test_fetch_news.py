@@ -528,6 +528,22 @@ class CanonicalizeUrlTest(unittest.TestCase):
         url = "HTTPS://Example.COM/story/?b=2&utm_medium=rss&a=1&fbclid=x#comments"
         self.assertEqual(canonicalize_url(url), "https://example.com/story?a=1&b=2")
 
+    def test_link_spelling_escapes_name_the_same_path(self):
+        for stored, spelled in (
+            ("https://ex.com/wiki/Warner_Bros.", "https://ex.com/wiki/Warner_Bros%2E"),
+            ("https://ex.com/it's-here", "https://ex.com/it%27s-here"),
+            ("https://ex.com/a)", "https://ex.com/a%29"),
+            ("https://ex.com/a b", "https://ex.com/a%20b"),
+            ("https://ex.com/q?x=1;", "https://ex.com/q?x=1%3b"),
+        ):
+            with self.subTest(stored=stored):
+                self.assertEqual(canonicalize_url(stored), canonicalize_url(spelled))
+                self.assertEqual(canonicalize_url(canonicalize_url(stored)), canonicalize_url(stored))
+        self.assertNotEqual(
+            canonicalize_url("https://ex.com/a%2Fb"), canonicalize_url("https://ex.com/a/b"))
+        self.assertNotEqual(
+            canonicalize_url("https://ex.com/a%252E"), canonicalize_url("https://ex.com/a."))
+
     def test_leaves_non_http_values_unchanged(self):
         self.assertEqual(canonicalize_url("mailto:news@example.com"),
                          "mailto:news@example.com")

@@ -492,16 +492,17 @@ def corpus_excerpts(corpus: dict[str, Any]) -> dict[str, str]:
 
     ``eval_briefing.corpus_evidence`` joins the same fields with a space for
     matching. An excerpt is published, so the two fields need a visible break.
+    When several items share a URL, the one with the most text is quoted.
     """
     excerpts: dict[str, str] = {}
-    for items in corpus.get("categories", {}).values():
+    for url, items in eval_briefing.corpus_items_by_url(corpus).items():
+        candidates = []
         for item in items:
             fields = [" ".join((item.get(key) or "").split()) for key in ("title", "summary")]
-            excerpt = EXCERPT_SEPARATOR.join(dict.fromkeys(field for field in fields if field))
-            for key in ("url", "discussion"):
-                url = (item.get(key) or "").strip()
-                if url and excerpt:
-                    excerpts[corpus_schema.canonicalize_url(url)] = excerpt
+            candidates.append(
+                EXCERPT_SEPARATOR.join(dict.fromkeys(field for field in fields if field)))
+        if excerpt := max(candidates, key=len):
+            excerpts[url] = excerpt
     return excerpts
 
 
@@ -706,6 +707,7 @@ def repair_structural_output(
                     url = corpus_schema.canonicalize_url(citation.url)
                     if evidence.get(url):
                         cited.setdefault(evidence[url], url)
+                cited = {text: cited[text] for text in eval_briefing.distinct_texts(cited)}
                 support = " ".join(cited).strip()
                 if not support:
                     continue
@@ -1472,7 +1474,7 @@ def _topic_lines(
     lines = [f"**{headline}**{marker}{tags} — {summary}"]
     for citation in _complete_item_citations(refs, citations):
         prefix = "HN: " if citation.kind == "discussion" else ""
-        lines.append(f"🔗 {prefix}{citation.url}")
+        lines.append(f"🔗 {prefix}{eval_briefing.link_spelling(citation.url)}")
     return lines + [""]
 
 
@@ -1554,7 +1556,7 @@ def render_briefing(
                     entry["citation_refs"], citations
                 ):
                     prefix = "HN: " if citation.kind == "discussion" else ""
-                    rendered_refs.append(f"🔗 {prefix}{citation.url}")
+                    rendered_refs.append(f"🔗 {prefix}{eval_briefing.link_spelling(citation.url)}")
                 lines.append(
                     f"<!-- story: excluded_topics.{section.name}[{exc_index}] -->"
                 )
@@ -1642,7 +1644,7 @@ def _preview_entries(
                 known_refs.append(ref)
             for destination in _complete_item_citations(known_refs, citations):
                 prefix = "HN: " if destination.kind == "discussion" else ""
-                lines.append(f"🔗 {prefix}{destination.url}")
+                lines.append(f"🔗 {prefix}{eval_briefing.link_spelling(destination.url)}")
         else:
             lines.append("  - No citation references supplied.")
         lines.append("")
