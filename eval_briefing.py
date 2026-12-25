@@ -1128,8 +1128,9 @@ def distinct_texts(texts: Iterable[str]) -> list[str]:
                 complete.add(key)
 
     def contained(key: str) -> bool:
-        end = r"(?=[.,;:!?\u2026]*(?:\s|$))" if key in complete else ""
-        pattern = re.compile(rf"(?<!\S){re.escape(key)}{end}")
+        # Neither end may fall inside a word or a figure such as 3.5, 13%, or 3-5.
+        end = r"(?![\w%]|[.,:/-]\w)" if key in complete else ""
+        pattern = re.compile(rf"(?<![\w$\u20ac\u00a3])(?<!\w[.,:/-]){re.escape(key)}{end}")
         return any(key != other and pattern.search(other) for other in unique)
 
     return [text for key, text in unique.items() if not contained(key)]
