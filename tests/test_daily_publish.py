@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -313,6 +314,55 @@ class GenerateReportsFailureTests(unittest.TestCase):
             ["fetch_news.py", "run_daily_briefing.py", "prepare_publication.py"],
         )
         self.assertIn("::warning::All briefing models failed for 2026-09-03", stdout)
+
+
+class SameDayRerunTests(unittest.TestCase):
+    """A rerun replaces the retained corpus only together with the page it produces."""
+
+    def rerun(self, disposition: str | None, *, retained: str | None = "first",
+              fetch_status: int = 0) -> tuple[str | None, str | None]:
+        def runner(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
+            row = list(command)
+            if row[1] == "fetch_news.py" and fetch_status == 0:
+                Path(row[row.index("--output") + 1]).write_text("second", encoding="utf-8")
+            if row[1] == "prepare_publication.py" and disposition is not None:
+                history = Path(row[row.index("--history-dir") + 1])
+                history.mkdir(exist_ok=True)
+                (history / "2026-09-03.json").write_text(
+                    json.dumps({"disposition": disposition}), encoding="utf-8")
+            status = fetch_status if row[1] == "fetch_news.py" else int(
+                row[1] == "prepare_publication.py" and disposition is None)
+            return subprocess.CompletedProcess(row, status, "", "")
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(directory)
+            corpus = root / "corpora" / "2026-09-03.json"
+            corpus.parent.mkdir()
+            if retained is not None:
+                corpus.write_text(retained, encoding="utf-8")
+            daily_publish.generate_reports(
+                today=date(2026, 9, 3), window_start="start", window_end="end",
+                event_name="schedule", manual_mode="", manual_report_date="",
+                root=root, runner=runner)
+            unused = root / "runs" / "fetched" / "2026-09-03.json"
+            return tuple(path.read_text(encoding="utf-8") if path.is_file() else None
+                         for path in (corpus, unused))
+
+    def test_a_rerun_that_publishes_replaces_the_retained_corpus(self) -> None:
+        for disposition in ("ready", "review_required"):
+            with self.subTest(disposition=disposition):
+                self.assertEqual(self.rerun(disposition), ("second", None))
+
+    def test_a_rerun_that_publishes_nothing_keeps_the_retained_corpus(self) -> None:
+        for disposition in ("blocked", "rejected", None):
+            with self.subTest(disposition=disposition):
+                self.assertEqual(self.rerun(disposition), ("first", "second"))
+
+    def test_a_failed_fetch_keeps_the_retained_corpus(self) -> None:
+        self.assertEqual(self.rerun("blocked", fetch_status=1), ("first", None))
+
+    def test_the_first_corpus_of_a_date_is_retained_without_a_page(self) -> None:
+        self.assertEqual(self.rerun("blocked", retained=None), ("second", None))
 
 
 class PublicationOutcomeTests(unittest.TestCase):

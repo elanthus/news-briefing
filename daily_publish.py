@@ -12,6 +12,7 @@ values are read only from the environment.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -143,6 +144,19 @@ def _report_dates(
     return [today]
 
 
+def _published_page(record_path: Path) -> bool:
+    """Whether a publication record puts its run's page on the site.
+
+    The site keeps the earlier page of a date when the later run has neither of
+    these dispositions (``build_site.PAGE_DISPOSITIONS``).
+    """
+    try:
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, dict) and record.get("disposition") in ("ready", "review_required")
+
+
 def generate_reports(
     *,
     today: date,
@@ -168,11 +182,17 @@ def generate_reports(
     unsuccessful: list[str] = []
     for value in report_dates:
         report_date = value.isoformat()
-        corpus = root / "corpora" / f"{report_date}.json"
+        retained = root / "corpora" / f"{report_date}.json"
+        # Today's corpus stays apart from the retained one until its run
+        # publishes. Otherwise a failed rerun would leave the earlier page beside
+        # an audit manifest built from a corpus that page never used.
+        corpus = root / "runs" / "fetched" / retained.name if value == today else retained
+        record_path = root / "briefing-history" / f"{report_date}.json"
         run_dir = root / "runs" / report_date
         report = root / "reports" / f"{report_date}.md"
         corpus_ready = False
         if value == today:
+            corpus.parent.mkdir(parents=True, exist_ok=True)
             fetched = _invoke([
                 sys.executable, "fetch_news.py",
                 "--window-start", window_start,
@@ -233,7 +253,7 @@ def generate_reports(
             sys.executable, "prepare_publication.py",
             "--run-dir", str(run_dir),
             "--corpus", str(corpus),
-            "--history-dir", str(root / "briefing-history"),
+            "--history-dir", str(record_path.parent),
             "--date", report_date,
         ]
         identity = parse_workflow_run_id(workflow_run_id)
@@ -243,6 +263,13 @@ def generate_reports(
         if prepared.returncode != 0:
             unsuccessful.append(report_date)
             print(f"::warning::Publication preparation failed for {report_date}")
+        if corpus != retained and corpus_ready and corpus.is_file():
+            published = prepared.returncode == 0 and _published_page(record_path)
+            if published or not retained.is_file():
+                retained.parent.mkdir(parents=True, exist_ok=True)
+                corpus.replace(retained)
+            else:
+                print(f"Keeping the earlier corpus for {report_date}: this run published no page")
     if unsuccessful:
         print(
             "::error::Briefing generation or preparation incomplete for "
