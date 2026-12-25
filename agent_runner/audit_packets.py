@@ -59,8 +59,8 @@ def _version(topic: dict[str, Any]) -> dict[str, Any]:
 
 
 def _records(root: Path, *, start: date, end: date
-             ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    pairs, controls, coverage = [], [], []
+             ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    pairs, controls, coverage, identical = [], [], [], []
     for row in load_days(root, start=start, end=end):
         audit = row["audit"]
         coverage.append({"report_date": row["report_date"], "status": row["status"],
@@ -76,7 +76,14 @@ def _records(root: Path, *, start: date, end: date
         revised = {_position(t["position"]): t for t in candidate.topics} if candidate is not None else {}
         for topic in changed:
             key = _position(topic["position"])
-            pairs.append({"versions": [_version(original[key]), _version(revised[key])],
+            versions = [_version(original[key]), _version(revised[key])]
+            if versions[0] == versions[1]:
+                # The repair returned the original text. A reviewer cannot compare the sides, and
+                # their labels cannot be matched to a side, so the private key records the omission.
+                identical.append({"report_date": row["report_date"], "position": topic["position"],
+                                  "repair_status": topic["repair_status"]})
+                continue
+            pairs.append({"versions": versions,
                           "private": {"report_date": row["report_date"], "position": topic["position"],
                                       "repair_status": topic["repair_status"], "audit_sha256": row["audit_sha256"],
                                       "sources": [str(source.root), str(candidate.root) if candidate else None]}})
@@ -91,7 +98,7 @@ def _records(root: Path, *, start: date, end: date
             controls.append({"versions": [_version(topic)], "double_review": index < (len(selected) + 2) // 3,
                              "private": {"report_date": row["report_date"], "position": topic["position"],
                                          "audit_sha256": row["audit_sha256"], "sources": [str(source.root)]}})
-    return pairs, controls, coverage
+    return pairs, controls, coverage, identical
 
 
 def _packet(records: list[dict[str, Any]], rng: random.Random, reviewer: str
@@ -120,7 +127,7 @@ def export_packets(root: Path, output_dir: Path, key_path: Path, *, start: date,
         raise ValueError("packet directory and private key must be separate from each other and the input tree")
     if output_dir.exists() or output_dir.is_symlink() or key_path.exists() or key_path.is_symlink():
         raise ValueError("packet directory and private key must be new")
-    pairs, controls, coverage = _records(source, start=start, end=end)
+    pairs, controls, coverage, identical = _records(source, start=start, end=end)
     seed = secrets.randbits(256) if seed is None else seed
     rng = random.Random(seed)
     primary, primary_map = _packet(pairs + controls, random.Random(rng.getrandbits(256)), "r1")
@@ -128,6 +135,7 @@ def export_packets(root: Path, output_dir: Path, key_path: Path, *, start: date,
                                        random.Random(rng.getrandbits(256)), "r2")
     key = {"schema_version": 1, "protocol_id": PROTOCOL_ID, "seed": seed,
            "start": start.isoformat(), "end": end.isoformat(), "coverage": coverage,
+           "identical_pairs_omitted": identical,
            "mapping": primary_map + secondary_map}
     # Exclusive creation and owner-only access; never place correspondence beside packets.
     key_path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +145,7 @@ def export_packets(root: Path, output_dir: Path, key_path: Path, *, start: date,
     output_dir.mkdir(parents=True, exist_ok=False)
     write_json_atomic(output_dir / "reviewer-primary.json", {"schema_version": 1, "rubric": RUBRIC, "items": primary})
     write_json_atomic(output_dir / "reviewer-double.json", {"schema_version": 1, "rubric": RUBRIC, "items": secondary})
-    return {"pairs": len(pairs), "controls": len(controls),
+    return {"pairs": len(pairs), "identical_pairs_omitted": len(identical), "controls": len(controls),
             "primary_items": len(primary), "double_items": len(secondary)}
 
 

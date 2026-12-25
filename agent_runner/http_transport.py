@@ -152,6 +152,11 @@ def bounded_request(request: urllib.request.Request, *, deadline: float,
                 exchange.check()
                 if len(data) > max_bytes:
                     raise ResponseLimitError(status=None, request_id=request_id)
+                # A bounded read returns a body shorter than its Content-Length without
+                # an error. ``length`` is what http.client still expected to read.
+                missing = getattr(opened, "length", None)
+                if isinstance(missing, int) and missing > 0:
+                    raise http.client.IncompleteRead(data, missing)
                 result.append((data, request_id))
         except Exception as exc:
             result.append(exc)

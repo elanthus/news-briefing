@@ -71,8 +71,13 @@ def shared_items(first: dict[str, Any], second: dict[str, Any]) -> Shared:
         other = by_key.get(_item_key(item))
         if other is None:
             continue
-        other_keys = [_version_key(v) for v in other["versions"]]
-        order = [other_keys.index(_version_key(v)) for v in item["versions"]]
+        remaining = list(enumerate(_version_key(v) for v in other["versions"]))
+        order = []
+        for version in item["versions"]:
+            # Each version is used once, so identical versions still give a permutation.
+            match = next(pair for pair in remaining if pair[1] == _version_key(version))
+            remaining.remove(match)
+            order.append(match[0])
         matched.append((item, other, order))
     return matched
 
@@ -386,7 +391,9 @@ def _pairs_by_side(rows: list[dict[str, Any]], finals: list[tuple[bool, Final]],
                     or sides not in (["original", "repaired"], ["repaired", "original"])):
                 raise ValueError("each shared pair must map to exactly one original and one repaired side")
             orders.append(sides)
-        if orders[0] != [orders[1][index] for index in row["order"]]:
+        versions = row["first"]["versions"]
+        # Identical versions fit either side, so their order cannot disagree.
+        if versions[0] != versions[1] and orders[0] != [orders[1][index] for index in row["order"]]:
             raise ValueError("packet correspondence sides disagree after version alignment")
         for index, side in enumerate(orders[0]):
             grouped[side].append((True, {q: [final[q][index]] for q in PER_VERSION}))

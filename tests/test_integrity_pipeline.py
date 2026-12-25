@@ -158,6 +158,25 @@ class IntegrityPipelineTests(unittest.TestCase):
             self.assertNotIn("private exception body", json.dumps(record.payload()))
             self.assertEqual(load_public_audit(run, Path(directory) / "jev-review")[1], run)
 
+    def test_failed_repair_with_a_reported_cost_keeps_that_cost(self):
+        class Truncated(PatchProvider):
+            def generate(self, request):
+                raise ProviderError("private exception body", transient=False, cost_usd=0.05,
+                                    input_tokens=12, output_tokens=10_000, output_truncated=True)
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, record, envelope = self.run_review(Path(directory), provider=Truncated())
+            integrity = record.integrity
+            self.assertEqual(integrity["decision"], "original_retained")
+            self.assertEqual(set(integrity["reasons"]) - {"baseline_unavailable"}, {"provider_failure"})
+            cost = next(c for c in integrity["costs"] if c["phase"] == "repair_generation")
+            self.assertEqual((cost["reported_cost_usd"], cost["unknown_cost_calls"]), (0.05, 0))
+            self.assertEqual(envelope["audit"]["unknown_cost_calls"], 0)
+            self.assertGreater(envelope["audit"]["reported_cost_usd"], 0.05)
+            call = json.loads((Path(directory) / "jev-review/repair/repair-calls.json").read_text())[-1]
+            self.assertEqual((call["status"], call["output_tokens"]), ("failed", 10_000))
+            self.assertEqual(load_public_audit(run, Path(directory) / "jev-review")[1], run)
+
     def test_retired_audit_versions_cannot_select_a_repair(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

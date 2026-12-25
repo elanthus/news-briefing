@@ -400,8 +400,13 @@ def review_run(run_dir: Path, output_dir: Path, *, client: DecisionsJudge | None
         report["stop_reason"] = type(exc).__name__
         report["stop_code"] = "provider_failure" if isinstance(exc, ProviderError) else "invalid_result"
         if report["calls"] and report["calls"][-1]["status"] == "in_flight":
-            report["calls"][-1]["status"] = "failed_billing_unknown"
-            report["calls"][-1]["completed_at"] = utc_now()
+            call = report["calls"][-1]
+            call["status"] = "failed_billing_unknown"
+            if isinstance(exc, ProviderError) and exc.cost_usd is not None:
+                # A rejected response can still report what it cost.
+                call.update(status="failed", cost_usd=exc.cost_usd,
+                            input_tokens=exc.input_tokens, output_tokens=exc.output_tokens)
+            call["completed_at"] = utc_now()
     report["completed_at"] = utc_now()
     report["flagged_checks"] = sum(row["flagged"] for row in report["results"])
     report["reported_cost_usd"] = sum(call.get("cost_usd") or 0 for call in report["calls"])
