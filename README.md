@@ -7,13 +7,19 @@
   news briefing
 </h1>
 
-A daily news briefing covering U.S. and world news, AI, and developer tools. Each edition links to its sources and includes an integrity report showing what changed before publication.
+A daily AI-generated briefing covering U.S. and world news, AI, and developer tools.
+
+How do you publish a summary when a model can invent a source, misrepresent a real one, or follow instructions embedded in a feed item?
+
+The service separates story selection from writing, freezes the evidence for each story, and checks citations in code. A model checks claims against the selected excerpts. A second model rechecks only flagged claims. Each edition links to its sources and includes an integrity report showing what changed before publication.
 
 [Read the latest briefing](https://elanthus.github.io/news-briefing/) · [Find the latest integrity report](https://elanthus.github.io/news-briefing/#how-it-works) · [View operational metrics](https://elanthus.github.io/news-briefing/metrics.html)
 
 ## How it works
 
-An early briefing cited an article the fetcher had never collected. The daily service now separates story selection from writing. A language model picks stories from a fixed collection of feed items. Code freezes the titles and excerpts behind each choice. The model writes from those excerpts, and code attaches the original links after validation. [Incident record](docs/dogfooding.md#2026-08-09--the-run-behind-the-committed-reference-pair) · [Design decision](docs/adr/0002-two-pass-selection-then-prose-with-frozen-evidence.md)
+An early briefing cited an article the fetcher had never collected. Today a model selects stories from a fixed collection of feed items. The writing step uses the selected titles and excerpts as its evidence for each story. Code attaches the original links after validation. [Incident record](docs/dogfooding.md#2026-08-09--the-run-behind-the-committed-reference-pair) · [Design decision](docs/adr/0002-two-pass-selection-then-prose-with-frozen-evidence.md)
+
+**What can a valid citation miss?** In an [archived August 18 replay](https://github.com/elanthus/news-briefing/blob/59300ea3fca18bbb8edce5cb40c821e33ab2d6e6/docs/runs/2026-08-18/replay-gemini-3.7-flash-schema-fixed/attempt-02-briefing.md?plain=1#L110-L111), the model linked to the [collected post](https://www.reddit.com/r/ClaudeAI/comments/1vrkg1q/i_built_a_local_gateway_so_claude_code_can_use_48/) about a Claude Code gateway. The [title and excerpt available to the model](evaluator/fixtures/jev-sensitivity-seeds.json#L189-L207) support the count of 48 providers. They give no evidence for the added claim that the gateway preserves “native tool calling and CLI workflows.”
 
 ## Injection benchmark
 
@@ -27,8 +33,6 @@ An early briefing cited an article the fetcher had never collected. The daily se
 The [corrected counts](docs/results/parity-v4.md#correction-attacks-that-could-not-succeed-2026-11-19) exclude trials where code removed the text needed to score a success before the model saw it. Each combination contributed 35 eligible trials targeting code-enforced rules and 25 targeting story selection.
 
 **Did the instruction cause the omission?** The [one primary success](docs/results/parity-v4.md#primary-matched-pairs) occurred with DeepSeek V4 Flash and its model-specific prompt. In a [separate paired comparison](docs/results/parity-v4.md#paired-controls-ablations-against-their-clean-twins), that combination omitted the target and completed the briefing in 22 of 29 trials with the instruction and 22 of 29 without it. The run neither established a causal effect nor ruled one out. The earlier [Parity v3 selection result](docs/results/parity-v3.md#correction-selection-ablations-2026-11-17) was withdrawn because it lacked this comparison. See [evaluation methodology](docs/evaluation-methodology.md#denominators-and-uncertainty).
-
-**What can a valid citation miss?** In an [archived August 18 replay](https://github.com/elanthus/news-briefing/blob/59300ea3fca18bbb8edce5cb40c821e33ab2d6e6/docs/runs/2026-08-18/replay-gemini-3.7-flash-schema-fixed/attempt-02-briefing.md?plain=1#L110-L111), the model linked to the [collected post](https://www.reddit.com/r/ClaudeAI/comments/1vrkg1q/i_built_a_local_gateway_so_claude_code_can_use_48/) about a Claude Code gateway. The [title and excerpt available to the model](evaluator/fixtures/jev-sensitivity-seeds.json#L189-L207) support the count of 48 providers. They give no evidence for the added claim that the gateway preserves “native tool calling and CLI workflows.”
 
 ## Read one
 
@@ -72,9 +76,14 @@ See [customizing](docs/customizing.md#local-servers-and-the-generation-allowance
 | Can this section use the story? | Section schemas and validators restrict eligible handles. |
 | Did a source fail? | Each request records an outcome. The briefing must report the required corpus-health information. |
 | Is a reported story also excluded? | Shared canonical URLs, normalized matching headlines, and copied summaries of at least eight words block publication. Reworded duplicates need model judgment. |
+| What happens to an unsupported quotation? | The pipeline tries to correct it. An unresolved quotation warning sends the candidate to review when corrections run out. |
+| What if a number is missing from the excerpt? | The checker records a warning in the run artifacts. This warning alone does not block publication because the excerpt can omit details from the full article. |
 | Does the summary have evidence support? | Jev compares the prose with frozen titles and excerpts. It does not review full articles or prove factual accuracy. |
 
-Decider, a decision model from a different vendor, rechecks each initial flag in isolation.
+See [quotation and figure checks](docs/design.md#configured-slots-and-claim-checks) for the warning rules.
+
+For each flag that meets the confirmation threshold, Decider reviews that flag in isolation. Decider comes from a different model vendor.
+It can dismiss false alarms. It cannot catch errors Jev missed because it only reviews flagged claims.
 Confirmed flags can trigger repairs within fixed limits.
 Both models' judgments can be wrong. See [Jev checks and repairs](docs/jev-review.md) for thresholds and acceptance rules.
 
