@@ -27,7 +27,7 @@ jobs:
 
       - name: Review pull request
         continue-on-error: true
-        uses: anthropics/claude-code-action@5b27949b83c90bc9bbe0aacd3d0c41499309e5c7 # v1
+        uses: anthropics/claude-code-action@b4703608000d30d6a111cd21abd87d051ab75da9 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: |
